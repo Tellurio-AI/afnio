@@ -1,12 +1,13 @@
 # Afnio
 
-Afnio is a framework for optimizing textual variables and LLM flows.
-
-Bla
+Afnio is a framework for automatic prompt and hyperparameter optimization, particularly designed for complex AI systems where Language Models (LMs) are employed multiple times
+in workflows, such as in LM pipelines and agent-driven architectures. Effortlessly build
+and optimize AI systems for classification, information retrieval, question-answering,
+etc.
 
 ```{toctree}
+:glob:
 :maxdepth: 2
-:hidden:
 
 getting-started
 user_guide/index
