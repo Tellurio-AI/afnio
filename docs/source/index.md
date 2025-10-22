@@ -6,10 +6,10 @@ and optimize AI systems for classification, information retrieval, question-answ
 etc.
 
 ```{toctree}
-:glob:
 :maxdepth: 2
 
-getting-started
+install-afnio/index
+getting-started/facility_support_sentiment
 user_guide/index
 afnio-api
 generated/afnio
