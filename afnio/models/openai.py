@@ -87,6 +87,13 @@ class OpenAI(
     OpenAI synchronous client to perform multiple language model operations.
     """
 
+    # class-level stubs so Sphinx/autodoc can inspect these attributes safely
+    api_key: Optional[str] = None
+    organization: Optional[str] = None
+    project: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    websocket_base_url: Optional[Union[str, httpx.URL]] = None
+
     def __init__(
         self,
         api_key: Optional[str] = None,
@@ -579,6 +586,13 @@ class AsyncOpenAI(
     """
     OpenAI asynchronous client to perform multiple language model operations.
     """
+
+    # class-level stubs so Sphinx/autodoc can inspect these attributes safely
+    api_key: Optional[str] = None
+    organization: Optional[str] = None
+    project: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    websocket_base_url: Optional[Union[str, httpx.URL]] = None
 
     def __init__(
         self,
