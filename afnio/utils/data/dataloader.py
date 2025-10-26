@@ -168,9 +168,9 @@ def collate_tuple(items):
     The function first transposes the batch, so that each position in the tuple is
     grouped together. For each group:
 
-      - If all elements are Variables, returns a single Variable whose ``.data`` is a list
-        of the original ``.data`` fields, and whose ``role`` and ``requires_grad`` are taken
-        from the first Variable.
+      - If all elements are Variables, returns a single Variable whose ``.data`` is a
+        list of the original ``.data`` fields, and whose ``role`` and ``requires_grad``
+        are taken from the first Variable.
       - If all elements are tuples, recursively collates them to preserve nested
         structure.
       - If some elements are tuples and some are not, recursively collates the tuples
