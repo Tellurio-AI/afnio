@@ -85,17 +85,18 @@ class DataLoader(Generic[T_co]):
     def __next__(self) -> Any:
         """
         Returns the next batch from the dataset, collated according to the structure
-        of the dataset's __getitem__ output.
+        of the dataset's ``__getitem__`` output.
         Batching logic:
+
         - If the dataset returns a dictionary, this method aggregates each key across
           the batch into a list of values. For example, if each sample is
           {'a': 'foo', 'b': 'bar'}, the batch will be {'a': [...], 'b': [...]}.
         - If the dataset returns a tuple (e.g., (X, y)), this method recursively
-          collates each position in the tuple using `collate_tuple`, preserving
+          collates each position in the tuple using ``collate_tuple``, preserving
           nested tuple structure and batching Variables as described below.
         - If the dataset returns Variables directly, this method batches them into
-          a single Variable whose `.data` is a list of the original `.data` fields,
-          and whose `role` and `requires_grad` are taken from the first Variable.
+          a single Variable whose ``.data`` is a list of the original ``.data`` fields,
+          and whose ``role`` and ``requires_grad`` are taken from the first Variable.
         - Otherwise, returns the batch as a list.
         """
         # Suppress notifications for individual Variables
@@ -166,8 +167,9 @@ def collate_tuple(items):
 
     The function first transposes the batch, so that each position in the tuple is
     grouped together. For each group:
-      - If all elements are Variables, returns a single Variable whose `.data` is a list
-        of the original `.data` fields, and whose `role` and `requires_grad` are taken
+
+      - If all elements are Variables, returns a single Variable whose ``.data`` is a list
+        of the original ``.data`` fields, and whose ``role`` and ``requires_grad`` are taken
         from the first Variable.
       - If all elements are tuples, recursively collates them to preserve nested
         structure.

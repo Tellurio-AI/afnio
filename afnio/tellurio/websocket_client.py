@@ -292,7 +292,8 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "id": The request ID (str) associated with the long-running operation.
+
+                - ``id``: The request ID (str) associated with the long-running operation.
         """
         req_id = params.get("id")
         if req_id:
@@ -309,18 +310,19 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "variable_id": The unique identifier of the Variable.
-                - "obj_type": The type of the variable object
+
+                - ``variable_id``: The unique identifier of the Variable.
+                - ``obj_type``: The type of the variable object
                     (e.g., "__variable__" or "__parameter__").
-                - "data": The initial data for the variable.
-                - "role": The role or description of the variable.
-                - "requires_grad": Whether the variable requires gradients.
-                - "_retain_grad": Whether to retain gradients for non-leaf variables.
-                - "_grad": The initial gradient(s) for the variable.
-                - "_output_nr": The output number for the variable in the computation
+                - ``data``: The initial data for the variable.
+                - ``role``: The role or description of the variable.
+                - ``requires_grad``: Whether the variable requires gradients.
+                - ``_retain_grad``: Whether to retain gradients for non-leaf variables.
+                - ``_grad``: The initial gradient(s) for the variable.
+                - ``_output_nr``: The output number for the variable in the computation
                     graph.
-                - "_grad_fn": The gradient function associated with the variable.
-                - "is_leaf": Whether the variable is a leaf node in the computation
+                - ``_grad_fn``: The gradient function associated with the variable.
+                - ``is_leaf``: Whether the variable is a leaf node in the computation
                     graph.
 
         Returns:
@@ -362,9 +364,10 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "variable_id": The unique identifier of the Variable.
-                - "field": The field name to update.
-                - "value": The new value to set for the field.
+
+                - ``variable_id``: The unique identifier of the Variable.
+                - ``field``: The field name to update.
+                - ``value``: The new value to set for the field.
 
         Returns:
             dict: A dictionary with a success message if the update is successful.
@@ -405,8 +408,9 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary containing:
-                - "variable_id": The unique identifier of the Variable to update.
-                - "gradient": The serialized gradient Variable to append.
+
+                - ``variable_id``: The unique identifier of the Variable to update.
+                - ``gradient``: The serialized gradient Variable to append.
 
         Returns:
             dict: A dictionary with a success message if the gradient is appended.
@@ -448,8 +452,9 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "node_id": The unique identifier of the Node.
-                - "name": The class name or type of the Node.
+
+                - ``node_id``: The unique identifier of the Node.
+                - ``name``: The class name or type of the Node.
 
         Returns:
             dict: A dictionary with a success message if the node is created.
@@ -477,6 +482,7 @@ class TellurioWebSocketClient:
         computation graph.
 
         Note:
+
             The terms 'from_node' and 'to_node' should be interpreted in the context
             of the backward pass (backpropagation): the edge is added to the
             from_node's next_functions and points to the to_node, following the
@@ -484,9 +490,10 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "from_node_id": The unique identifier of the source node.
-                - "to_node_id": The unique identifier of the destination node.
-                - "output_nr": The output number associated with the edge.
+
+                - ``from_node_id``: The unique identifier of the source node.
+                - ``to_node_id``: The unique identifier of the destination node.
+                - ``output_nr``: The output number associated with the edge.
 
         Returns:
             dict: A dictionary with a success message if the edge is created.
@@ -515,9 +522,10 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary with keys:
-                - "model_id": The unique identifier of the LM model.
-                - "field": The field name to update.
-                - "value": The new value to set for the field.
+
+                - ``model_id``: The unique identifier of the LM model.
+                - ``field``: The field name to update.
+                - ``value``: The new value to set for the field.
 
         Returns:
             dict: A dictionary with a success message if the update is successful.
@@ -557,12 +565,14 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary containing:
-                - "callable_id": A unique identifier for the callable.
-                - "args": Positional arguments (as a list or tuple) for the callable.
-                - "kwargs": Keyword arguments for the callable.
+
+                - ``callable_id``: A unique identifier for the callable.
+                - ``args``: Positional arguments (as a list or tuple) for the callable.
+                - ``kwargs``: Keyword arguments for the callable.
 
         Returns:
             dict: A dictionary with the following structure:
+
                 {
                     "message": "Ok",
                     "data": <result of executing the callable>
@@ -621,7 +631,7 @@ class TellurioWebSocketClient:
         """
         Handle the 'clear_backward' JSON-RPC method from the server.
 
-        This method clears the `_pending_grad` flag for the specified variables.
+        This method clears the ``_pending_grad`` flag for the specified variables.
         It is called after the server finalizes the backward pass for the entire
         computation graph, indicating that the gradients for its variables have been
         computed and already shared with the client. Once it receives 'clear_backward',
@@ -630,8 +640,9 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary containing:
-                - "variable_ids": A list of variable IDs for which to clear
-                    the `_pending_grad` flag.
+
+                - ``variable_ids``: A list of variable IDs for which to clear
+                    the ``_pending_grad`` flag.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -661,7 +672,7 @@ class TellurioWebSocketClient:
         """
         Handle the 'clear_step' JSON-RPC method from the server.
 
-        This method clears the `_pending_data` flag for the specified variables.
+        This method clears the ``_pending_data`` flag for the specified variables.
         It is called after the server completes an optimizer step and updates
         the data for the relevant variables. Once 'clear_step' is received,
         the client can safely access the updated values of these variables,
@@ -669,8 +680,9 @@ class TellurioWebSocketClient:
 
         Args:
             params (dict): A dictionary containing:
-                - "variable_ids": A list of variable IDs (str) for which to clear
-                  the `_pending_data` flag.
+
+                - ``variable_ids``: A list of variable IDs (str) for which to clear
+                  the ``_pending_data`` flag.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -702,7 +714,7 @@ class TellurioWebSocketClient:
 
         Constructs a JSON-RPC request, sends it to the WebSocket server, and waits
         for the corresponding response. If no response is received within the timeout
-        period, a `TimeoutError` is raised.
+        period, a ``TimeoutError`` is raised.
 
         Args:
             method (str): The name of the method to call on the backend.

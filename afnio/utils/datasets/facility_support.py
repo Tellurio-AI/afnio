@@ -16,6 +16,7 @@ class FacilitySupport(Dataset):
     """The Meta Facility Support Analyzer dataset consists of 200 real-world emails or
     messages sent in enterprise settings related to facility maintenance or support
     requests. Each example is annotated with:
+
       - urgency (low, medium, high)
       - sentiment (negative, neutral, positive)
       - relevant service request categories (e.g., cleaning, IT support, maintenance)

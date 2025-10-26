@@ -5,27 +5,30 @@ from afnio.autodiff.function import Function
 
 
 class Add(Function):
-    r"""Implements an addition operation for `Variable` instances within the
-    `afnio` framework, supporting automatic differentiation.
+    r"""Implements an addition operation for ``Variable`` instances within the
+    ``afnio`` framework, supporting automatic differentiation.
 
-    This class inherits from `autodiff.Function` and requires both the `forward`
-    and `backward` methods to be defined.
+    This class inherits from ``autodiff.Function`` and requires both the ``forward``
+    and ``backward`` methods to be defined.
 
-    The `Add` function supports both scalar and list `.data` fields:
-    - **Scalars**: Adds numerical values (`int`, `float`) or concatenates strings.
+    The ``Add`` function supports both scalar and list ``.data`` fields:
+
+    - **Scalars**: Adds numerical values (``int``, ``float``) or concatenates strings.
     - **Lists**: Performs element-wise addition of corresponding elements from the lists.
       Lists must be of the same length.
 
     It automatically handles type-based operations:
-    - For numerical data (`int`, `float`), it performs arithmetic addition.
+
+    - For numerical data (``int``, ``float``), it performs arithmetic addition.
     - For strings, it concatenates the values.
     - Mixed types (e.g., string and number) are converted appropriately before performing
       the addition.
 
-    This operation also tracks `Variable` dependencies, enabling automatic gradient
+    This operation also tracks ``Variable`` dependencies, enabling automatic gradient
     computation through backpropagation.
 
     Example with scalar inputs:
+
         >>> x = Variable(data="abc", role="first input", requires_grad=True)
         >>> y = Variable(data="def", role="second input", requires_grad=False)
         >>> result = Add.apply(x, y)
@@ -43,6 +46,7 @@ class Add(Function):
         'feedback to first input'
 
     Example with batched inputs:
+
         >>> x = Variable(data=[1, 2, 3], role="first input", requires_grad=True)
         >>> y = Variable(data=[4, 5, 6], role="second input", requires_grad=False)
         >>> result = Add.apply(x, y)
@@ -75,25 +79,27 @@ class Add(Function):
 #       (ideally a small and fast SLM)
 class Sum(Function):
     r"""
-    Implements a summation operation for a list of `Variable` instances within the
-    `afnio` framework, supporting automatic differentiation.
+    Implements a summation operation for a list of ``Variable`` instances within the
+    ``afnio`` framework, supporting automatic differentiation.
 
-    This class inherits from `Function` and requires both the `forward` and
-    `backward` methods to be defined.
+    This class inherits from ``Function`` and requires both the ``forward`` and
+    ``backward`` methods to be defined.
 
-    The `Sum` function aggregates the `.data`, `.role`, and `.requires_grad` attributes
-    of all input `Variable` instances into a single `Variable`. It supports both
-    scalar and list `.data` fields:
-    - **Scalars**: Computes the arithmetic sum for numerical data (`int`, `float`)
+    The ``Sum`` function aggregates the ``.data``, ``.role``, and ``.requires_grad`` attributes
+    of all input ``Variable`` instances into a single ``Variable``. It supports both
+    scalar and list ``.data`` fields:
+
+    - **Scalars**: Computes the arithmetic sum for numerical data (``int``, ``float``)
       or concatenates all string values, wrapping each in `<ITEM></ITEM>` tags.
     - **Lists**: Aggregates the corresponding elements of the lists. For numerical
       data, it sums the corresponding elements. For string data, it concatenates them,
-      wrapping each element in `<ITEM></ITEM>` tags.
+      wrapping each element in ``<ITEM></ITEM>`` tags.
 
     During backpropagation, the function distributes the gradient to all input
-    `Variable` instances that require gradients.
+    ``Variable`` instances that require gradients.
 
     Example with scalar inputs:
+
         >>> x = Variable(data="abc", role="first input", requires_grad=True)
         >>> y = Variable(data="def", role="second input", requires_grad=False)
         >>> result = Sum.apply([x, y])
@@ -111,6 +117,7 @@ class Sum(Function):
         'feedback to first input'
 
     Example with batched inputs:
+
         >>> x = Variable(data=[1, 2, 3.5], role="first input", requires_grad=True)
         >>> y = Variable(data=[4, 5, 6], role="second input", requires_grad=False)
         >>> result = Sum.apply([x, y])
@@ -139,27 +146,29 @@ class Sum(Function):
 
 class Split(Function):
     r"""
-    Implements a split operation for `Variable` instances within the
-    `afnio` framework, supporting automatic differentiation.
+    Implements a split operation for ``Variable`` instances within the
+    ``afnio`` framework, supporting automatic differentiation.
 
-    This class inherits from `Function` and requires both the `forward` and
-    `backward` methods to be defined.
+    This class inherits from ``Function`` and requires both the ``forward`` and
+    ``backward`` methods to be defined.
 
-    The `Split` function divides the `.data` of the input `Variable` into multiple parts
-    using a specified delimiter `sep`. If `maxsplit` is specified, the split operation
-    is limited to a maximum number of splits. It handles both scalar and list `.data`
+    The ``Split`` function divides the ``.data`` of the input ``Variable`` into multiple parts
+    using a specified delimiter ``sep``. If ``maxsplit`` is specified, the split operation
+    is limited to a maximum number of splits. It handles both scalar and list ``.data``
     fields:
-    - **Scalars**: The scalar `.data` (a single string) is split into substrings
-      based on the specified `sep` and `maxsplit` parameters.
-    - **Lists**: Each element of the list `.data` (strings) is split individually. If
+
+    - **Scalars**: The scalar ``.data`` (a single string) is split into substrings
+      based on the specified ``sep`` and ``maxsplit`` parameters.
+    - **Lists**: Each element of the list ``.data`` (strings) is split individually. If
       splits of varying lengths occur, shorter splits are automatically padded with
       empty strings to ensure consistent dimensions.
 
     During backpropagation, feedback is collected and aggregated across all split parts.
-    The combined feedback is propagated back to the original input `Variable`, allowing
+    The combined feedback is propagated back to the original input ``Variable``, allowing
     for the proper computation of gradients.
 
     Example with scalar inputs:
+
         >>> x = Variable(data="afnio is great!", role="sentence", requires_grad=True)
         >>> result = Split.apply(x, sep=" ", maxsplit=1)
         >>> [var.data for var in result]
@@ -180,6 +189,7 @@ class Split(Function):
         'feedback to sentence'
 
     Example with batched inputs:
+
         >>> x = Variable(
         ...     data=["afnio is great!", "Deep learning"],
         ...     role="sentences",
