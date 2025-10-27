@@ -12,6 +12,5 @@ retrieval, question-answering, etc.
 install-afnio/index
 quickstart/facility_support_sentiment
 user_guide/index
-afnio-api
-generated/afnio
+afnio-api/index
 ```

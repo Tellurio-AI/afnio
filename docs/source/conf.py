@@ -88,7 +88,7 @@ html_theme_options = {
     "use_edit_page_button": True,
 }
 html_context = {
-    "github_user": "your-org-or-user",
+    "github_user": "Tellurio-AI",
     "github_repo": "afnio",
     "github_version": "main",
     "doc_path": "docs",
