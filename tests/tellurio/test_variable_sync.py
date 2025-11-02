@@ -269,6 +269,39 @@ class TestClientToServerVariableSync:
         assert server_var["role"] == "copied"
         assert server_var["requires_grad"] is False
 
+    @pytest.mark.parametrize(
+        "a_requires_grad,b_requires_grad", [(True, False), (False, False), (True, True)]
+    )
+    def test_variable_add(self, a_requires_grad, b_requires_grad):
+        a = hf.Variable("foo", requires_grad=a_requires_grad)
+        b = hf.Variable("bar", requires_grad=b_requires_grad)
+
+        c = a + b
+        assert c.data == "foobar"
+        assert c.requires_grad == (a_requires_grad or b_requires_grad)
+        if a_requires_grad or b_requires_grad:
+            assert c.grad_fn is not None
+        else:
+            assert c.grad_fn is None
+
+    @pytest.mark.parametrize(
+        "a_requires_grad,b_requires_grad", [(True, False), (False, False), (True, True)]
+    )
+    def test_variable_iadd(self, a_requires_grad, b_requires_grad):
+        a = hf.Variable("foo", requires_grad=a_requires_grad)
+        b = hf.Variable("bar", requires_grad=b_requires_grad)
+
+        a_id_before = a.variable_id
+        a_requires_grad_before = a.requires_grad
+        a += b
+        assert a.data == "foobar"
+        assert a.requires_grad == (a_requires_grad_before or b_requires_grad)
+        assert a.variable_id == a_id_before  # In-place, so same ID
+        if a_requires_grad_before or b_requires_grad:
+            assert a.grad_fn is not None
+        else:
+            assert a.grad_fn is None
+
 
 class TestServerToClientVariableSync:
     """
