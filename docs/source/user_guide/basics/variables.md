@@ -282,3 +282,12 @@ print(num, type(num))
 hello <class 'str'>
 42 <class 'int'>
 ```
+
+---
+
+## Notes
+
+- Variables initialized with `requires_grad=True` will collect feedback and participate in automatic differentiation.
+- In-place operations (e.g., `x += y`, `x.copy_(y)`, `x.requires_grad_()`) modify the variable directly and may affect gradient tracking.
+- The `.data` attribute always gives you the underlying Python value (string, number, or list).
+- Assigning a `role` to a Variable helps clarify its purpose in your workflow and can improve interpretability during optimization.
