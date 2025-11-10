@@ -27,7 +27,7 @@ our step-by-step guide: [1. Tensors](variables).
 0. QuickStart <../../quickstart/facility_support_sentiment>
 1. Variables <variables>
 2. Datasets and DataLoaders <datasets_and_dataloaders>
-3. Build Agent/Workflow <build_agent_workflow>
+3. Build the Agent or Workflow <build_agent_workflow>
 4. Automatic Differentiation <automatic_differentiation>
 5. Optimization Loop <optimization_loop>
 6. Trainer <trainer>
