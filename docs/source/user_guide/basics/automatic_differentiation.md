@@ -1,8 +1,5 @@
 # Automatic Differentiation
 
-<!-- Document Variable.retain_grad() -->
-<!-- Document Variable.detach() -->
-
 When training AI agents and workflows, the most commonly used optimization algorithm is **back propagation**, where parameters such as prompts—or even specific sections of a prompt—are adjusted based on the gradient of the loss function with respect to the given parameter.
 
 In Afnio, a **gradient** is not just a numeric value—it is semantic feedback: a meaningful suggestion, correction, or improvement for a prompt or template. Gradients in Afnio represent how your agent’s language or logic should be updated to better achieve the desired outcome, based on feedback from evaluators, users, or other modules.
@@ -56,15 +53,19 @@ user_prompt = Variable(
     requires_grad=True,
 )
 
-# Compose user message and run LM
-user_message = F.sum([c1, c2, c3]) + user_prompt
-messages = [
-    {"role": "system", "content": [system_prompt]},
-    {"role": "user", "content": [user_message]},
-]
-response = F.chat_completion(
-    AsyncOpenAI(), messages, inputs={"query": user_query}, model="gpt-4.1-nano"
-)
+# Compose user message and run LM using utility function
+def forward_pass():
+    user_message = F.sum([c1, c2, c3]) + user_prompt
+    messages = [
+        {"role": "system", "content": [system_prompt]},
+        {"role": "user", "content": [user_message]},
+    ]
+    response = F.chat_completion(
+        AsyncOpenAI(), messages, inputs={"query": user_query}, model="gpt-4.1-nano"
+    )
+    return response, user_message
+
+response, user_message = forward_pass()
 
 # Evaluate output against ground truth (score, explanation can be used as a loss)
 score, explanation = F.exact_match_evaluator(response, ground_truth)
@@ -111,7 +112,7 @@ import afnio
 
 afnio.set_backward_model_client(
     "openai/gpt-4.1",
-    completion_args={"temperature": 1.0, "max_completion_tokens": 32000},
+    completion_args={"temperature": 0, "max_completion_tokens": 32000},
 )
 explanation.backward()
 print(system_prompt.grad)
@@ -121,8 +122,8 @@ print(user_prompt.grad)
 _Output:_
 
 ```output
-[Variable(data=Consider making the system prompt more explicit about the need for exact and fully specified answers rather than just expertise. For exact-match objectives, clarify that the assistant must produce literal and complete responses as found in the product information, avoiding generalizations or abbreviations., role=feedback to system prompt, requires_grad=False)]
-[Variable(data=Here is the combined feedback we got for this specific user prompt and other variables: Revise the instruction to explicitly require the model to copy the target response verbatim from the information provided, emphasizing exact string match when answering user queries. Avoid phrases like 'single word' unless also clarifying the need for precise wording and formatting (for instance, matching hyphens or suffixes present in the correct answer)., role=feedback to user prompt, requires_grad=False)]
+[Variable(data=The system prompt establishes expertise but does not explicitly instruct the assistant to provide answers with full technical precision or to match product specifications exactly. To improve exact match performance, clarify that answers must use the precise terminology and formatting found in the product information (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)]
+[Variable(data=Here is the combined feedback we got for this specific user prompt and other variables: The user prompt instructs to answer with a single word but does not emphasize the importance of using the exact string from the product info. To reduce mismatches, specify that the answer should be copied verbatim from the product details when applicable, especially for technical terms or product specifications., role=feedback to user prompt, requires_grad=False)]
 ```
 
 ```{note}
@@ -132,4 +133,161 @@ We run `backward()` on `explanation` rather than `score` because the `score` is 
 ```{note}
 - We can only obtain the `grad` properties for the leaf nodes of the computational graph, which have `requires_grad` property set to `True`. For all other nodes in our graph, gradients will not be available.
 - By default, you can only call `backward()` once per computational graph for performance reasons. If you need to perform multiple backward passes on the same graph (such as for multi-task training), use `retain_graph=True` in your `backward()` call.
+```
+
+---
+
+## Resetting Gradients
+
+After accumulating gradients from multiple metrics or tasks, you may want to reset the `.grad` attribute before starting a new round of evaluation or optimization. This prevents outdated feedback from affecting future updates.
+
+**Example:**
+
+```python
+# Clear accumulated gradients for a Variable
+system_prompt.grad.clear()
+user_prompt.grad.clear()
+print(system_prompt.grad)
+print(user_prompt.grad)
+```
+
+_Output:_
+
+```output
+[]
+[]
+```
+
+In real training workflows, this step is typically handled by the optimizer, which resets gradients automatically at each optimization step. See [Optimization Loop](optimization_loop) for more details.
+
+---
+
+## Gradient Accumulation
+
+When optimizing agents, you may want to aggregate feedback from multiple metrics or tasks before updating your prompts or parameters. In Afnio, gradients are accumulated in the `.grad` attribute of each Variable. This means that if you call `.backward()` multiple times on different explanations (or feedbacks), the resulting gradients will be collected together.
+
+Gradient accumulation is especially useful when you have several evaluation metrics (such as accuracy, relevance, and clarity), or when you are training on multiple tasks and want to combine their feedback before updating your agent.
+
+**Example:**
+
+```python
+# Re-run forward pass to build new computational graph
+response, _ = forward_pass()
+
+# Metric 1: Exact match evaluator
+score1, explanation1 = F.exact_match_evaluator(response, ground_truth)
+
+# Metric 2: LM judge for ambiguity
+judge_task = Variable(
+    "You are an evaluation assistant. Assess if the prediction respects the "
+    "specified criteria compared to the target. Return a JSON object with two "
+    "fields: 'score' (TRUE if the prediction fully respects the criteria, "
+    "otherwise FALSE) and 'explanation' (a brief justification).",
+    role="evaluation task",
+)
+criteria = Variable(data="unambiguous", role="english text")
+judge_instruction = Variable(
+    data="<CRITERIA>{criteria}</CRITERIA>\n<PREDICTION>{prediction}</PREDICTION>\n<TARGET>{target}</TARGET>",
+    role="judge instruction",
+)
+messages = [
+    {"role": "system", "content": [judge_task]},
+    {"role": "user", "content": [judge_instruction]},
+]
+score2, explanation2 = F.lm_judge_evaluator(
+    AsyncOpenAI(),
+    messages,
+    response,
+    ground_truth,
+    inputs={"criteria": criteria},
+    model="gpt-4.1",
+    temperature=0,
+)
+
+# Accumulate gradients from all explanations
+explanation1.backward(retain_graph=True)
+print("Gradients after first backward (exact match):")
+for idx, grad in enumerate(system_prompt.grad):
+    print(f"[{idx}] {grad!r}")
+
+explanation2.backward()
+print("\n\nGradients after second backward (exact match + LM judge):")
+for idx, grad in enumerate(system_prompt.grad):
+    print(f"[{idx}] {grad!r}")
+```
+
+_Output:_
+
+```output
+Gradients after first backward (exact match):
+[0] Variable(data=The system prompt establishes expertise but does not reinforce the need for precise, exact answers. To better align with the 'exact match' evaluation, clarify that responses must use the exact terminology and formatting found in product specifications (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)
+
+
+Gradients after second backward (exact match + LM judge):
+[0] Variable(data=The system prompt establishes expertise but does not reinforce the need for precise, exact answers. To better align with the 'exact match' evaluation, clarify that responses must use the exact terminology and formatting found in product specifications (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)
+[1] Variable(data=The system prompt establishes expertise but does not explicitly instruct the assistant to provide precise or unambiguous answers. To reduce ambiguity in responses, consider adding guidance to always specify exact product standards or types (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)
+```
+
+Gradient accumulation enables flexible multi-metric and multi-task optimization, allowing your agent to learn from diverse sources of feedback.
+
+---
+
+## Disabling Gradient Tracking
+
+By default, all Variables with `requires_grad=True` track their computation history and support gradient computation. However, you may want to disable gradient tracking in situations where you have already optimized your system and only need to perform inference on new input data. In these cases, only forward computations are required, and disabling gradients can improve efficiency.
+
+You can use the `afnio.no_grad()` context manager:
+
+```python
+user_message = F.sum([c1, c2, c3]) + user_prompt
+print(user_message.requires_grad)
+
+with afnio.no_grad():
+    user_message = F.sum([c1, c2, c3]) + user_prompt
+print(user_message.requires_grad)
+```
+
+_Output:_
+
+```output
+True
+False
+```
+
+Or use the `detach()` method to create a Variable that does not track gradients:
+
+```python
+user_message = F.sum([c1, c2, c3]) + user_prompt
+user_message_det = user_message.detach()
+print(user_message_det.requires_grad)
+```
+
+```output
+False
+```
+
+**Why disable gradients?**
+
+- To freeze certain prompts (or parts of a prompt) or parameters during optimization.
+- To speed up computations when only the forward pass is needed.
+
+---
+
+## More on the Computational Graph
+
+Conceptually, the Afnio [`afnio.autodiff`](../../generated/afnio.autodiff) engine records all Variables, the operations performed on them, and the resulting output Variables in a directed acyclic graph (DAG) of [`Function`](../../generated/afnio.autodiff.function) objects. In this DAG, leaves are the input Variables and roots are the outputs.
+
+**Forward Pass:**
+
+- Each operation produces new Variables and attaches a gradient function (`grad_fn`) to track how feedback should flow backward.
+- The graph is built dynamically as you compose prompts, context, and agent logic.
+
+**Backward Pass:**
+
+- When you call `.backward()` on a root Variable (such as an `explanation`), Afnio traverses the graph in reverse.
+- Semantic gradients are computed by each `grad_fn` and accumulated in the `.grad` attribute of each Variable.
+- Feedback is propagated all the way to the leaf Variables using the chain rule, enabling meaningful updates to prompts or logic.
+
+```{note}
+Afnio’s computational graph is dynamic and rebuilt after each `.backward()` call. This flexibility allows you to use control flow statements, swap prompts, freeze parameters, or modify agent logic at every iteration, if needed. You can change the architecture, prompts, and operations in your agent at every step.
 ```
