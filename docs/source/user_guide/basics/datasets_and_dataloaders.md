@@ -120,12 +120,21 @@ _Output:_
 
 The `Dataset` retrieves your data samples one at a time. When training agents, you typically want to pass samples in "minibatches", reshuffle the data at every epoch to avoid overfitting — that is, over-adapting to the training samples and failing to generalize to new data — and use efficient data loading strategies. The `DataLoader` abstracts this complexity and provides an easy API for batching and shuffling.
 
-**Example: Creating a DataLoader**
+**Example: Creating a DataLoader with reshuffled data**
 
 ```python
 from afnio.utils.data import DataLoader
 
-dataloader = DataLoader(dataset, batch_size=2, shuffle=True)
+dataloader = DataLoader(dataset, batch_size=2, shuffle=True, seed=42)
+```
+
+**Example: Creating a DataLoader with deterministic batching**
+
+```python
+BATCH_SIZE = 33
+
+val_dataloader = DataLoader(validation_data, batch_size=BATCH_SIZE, seed=42)
+test_dataloader = DataLoader(test_data, batch_size=BATCH_SIZE, seed=42)
 ```
 
 ---
@@ -134,7 +143,7 @@ dataloader = DataLoader(dataset, batch_size=2, shuffle=True)
 
 You can iterate through the `DataLoader` to get batches of data. Each batch will contain multiple samples, batched according to the structure returned by your dataset.
 
-**Example:**
+**Example: Iterating through batches from a shuffled DataLoader**
 
 ```python
 for batch in dataloader:
@@ -144,8 +153,32 @@ for batch in dataloader:
 _Output:_
 
 ```output
-(['How are you?', 'Hello world!'], ['question', 'greeting'])
-(['Afnio is awesome!'], ['statement'])
+(['Afnio is awesome!', 'Hello world!'], ['statement', 'greeting'])
+(['How are you?'], ['question'])
+```
+
+**Example: Displaying batch contents from a deterministic DataLoader**
+
+```python
+message, (urgency, sentiment, categories) = next(iter(test_dataloader))
+assert len(urgency.data) == len(sentiment.data) == len(categories.data) == BATCH_SIZE
+print(f"Input batch size: {len(message.data)}")
+print(f"Outputs batch size: {len(urgency.data)}")
+print(f"Message: {message.data[0]!r}")
+print(f"Urgency: {urgency.data[0]}")
+print(f"Sentiment: {sentiment.data[0]}")
+print(f"Categories: {categories.data[0]}")
+```
+
+_Output:_
+
+```output
+Input batch size: 33
+Outputs batch size: 33
+Message: "Hey ProCare Support Team,\n\nHope you all are doing great! My name is Alex, and I've been using your awesome services for my apartment complex for a few months now. I must say, you guys are doing a fantastic job keeping everything spick and span.\n\nI wanted to reach out because I've been thinking a lot about how we can make our building more eco-friendly. I know you guys are big on sustainability, which is one of the reasons I chose ProCare in the first place. I was wondering if you could share some tips or maybe even offer some additional services that could help us reduce our environmental impact even more.\n\nI haven't really done much on my own yet, just some basic recycling and switching to LED bulbs, but I feel like there's so much more we could be doing. Any advice or guidance you could provide would be super helpful.\n\nThanks a ton for your help and for all the great work you do!\n\nBest,\nAlex"
+Urgency: low
+Sentiment: positive
+Categories: {"routine_maintenance_requests": false, "customer_feedback_and_complaints": false, "training_and_support_requests": false, "quality_and_safety_concerns": false, "sustainability_and_environmental_practices": true, "cleaning_services_scheduling": false, "specialized_cleaning_services": false, "emergency_repair_services": false, "facility_management_issues": false, "general_inquiries": false}
 ```
 
 ```{note}
@@ -164,25 +197,46 @@ Afnio provides several samplers to control the order in which data is loaded:
 
 - `SequentialSampler`: iterates through the dataset in order.
 - `RandomSampler`: samples elements randomly, with or without replacement.
-- `WeightedRandomSampler`: samples elements according to specified probabilities — often used with inbalanced datasets.
+- `WeightedRandomSampler`: samples elements according to specified probabilities—often used with imbalanced datasets to ensure fair learning across all classes.
 
-You can pass a sampler to the `DataLoader` for custom sampling strategies.
+You can pass a sampler to the `DataLoader` for custom sampling strategies. This is especially useful when your dataset is imbalanced and you want to give underrepresented classes a higher chance of being sampled.
 
-**Example: Using a random sampler**
+**Example: Computing sample weights for imbalanced datasets**
 
 ```python
-from afnio.utils.data import RandomSampler, DataLoader
+# The training set is inbalanced, so we assign weights to each sample
+# to ensure fair learning across all classes
+def compute_sample_weights(data):
+    with te.suppress_variable_notifications():
+        labels = [y.data for _, (_, y, _) in data]
+        counts = {label: labels.count(label) for label in set(labels)}
+        total = len(data)
+    return [total / counts[label] for label in labels]
 
-sampler = RandomSampler(dataset, replacement=False, seed=42)
-dataloader = DataLoader(dataset, batch_size=2, sampler=sampler)
+weights = compute_sample_weights(training_data)
+```
 
-for batch in dataloader:
-    print(batch)
+**Example: Using a weighted random sampler with DataLoader**
+
+```python
+from afnio.utils.data import WeightedRandomSampler
+
+sampler = WeightedRandomSampler(weights, num_samples=len(training_data), replacement=True)
+
+train_dataloader = DataLoader(training_data, sampler=sampler, batch_size=BATCH_SIZE)
+
+message, (urgency, sentiment, categories) = next(iter(train_dataloader))
+print(f"Message: {message.data[0]!r}")
+print(f"Urgency: {urgency.data[0]}")
+print(f"Sentiment: {sentiment.data[0]}")
+print(f"Categories: {categories.data[0]}")
 ```
 
 _Output:_
 
 ```output
-(['Afnio is awesome!', 'Hello world!'], ['statement', 'greeting'])
-(['How are you?'], ['question'])
+Message: 'Subject: Immediate Assistance Required for HVAC System Failure\n\nDear ProCare Support Team,\n\nI hope this message finds you well. My name is [Sender], and I am an editor at a popular entertainment magazine. We have been utilizing ProCare Facility Solutions for our office maintenance needs for the past year, and I must say, your services have always been top-notch.\n\nHowever, we are currently facing a critical issue that requires your immediate attention. Our HVAC system has completely failed, and with the summer heat, this has created an extremely uncomfortable working environment for our staff. Given the nature of our work, a comfortable and conducive environment is essential for productivity.\n\nWe have tried basic troubleshooting steps, such as resetting the system and checking the circuit breakers, but nothing seems to be working. This issue is beyond our in-house capabilities and needs professional intervention.\n\nCould you please dispatch a technician as soon as possible to address this urgent repair? We are in dire need of a swift resolution to ensure our operations can continue smoothly.\n\nThank you for your prompt attention to this matter. I look forward to your quick response.\n\nBest regards,\n[Sender]'
+Urgency: high
+Sentiment: neutral
+Categories: {"routine_maintenance_requests": false, "customer_feedback_and_complaints": false, "training_and_support_requests": false, "quality_and_safety_concerns": false, "sustainability_and_environmental_practices": false, "cleaning_services_scheduling": false, "specialized_cleaning_services": false, "emergency_repair_services": true, "facility_management_issues": false, "general_inquiries": false}
 ```
