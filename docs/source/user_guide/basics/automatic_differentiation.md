@@ -17,6 +17,19 @@ Consider a simple retrieval-augmented agent, with three context inputs (`c1`, `c
 
 **Example:**
 
+<details>
+<summary><code>os.environ["OPENAI_API_KEY"] = "sk-..."</code></summary>
+
+Before running the following code, make sure you have set your OpenAI API key in your environment.
+
+```python
+import os
+
+os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
+```
+
+</details>
+
 ```python
 import afnio.cognitive.functional as F
 from afnio import Variable
@@ -37,9 +50,6 @@ c3 = Variable(
 user_query = Variable(
     "\n\nWhat type of charging port does the AURA lamp use?", role="user query"
 )
-
-# Ground truth for evaluation
-ground_truth = Variable("USB-C", role="ground truth")
 
 # Learnable Variables
 system_prompt = Variable(
@@ -68,6 +78,7 @@ def forward_pass():
 response, user_message = forward_pass()
 
 # Evaluate output against ground truth (score, explanation can be used as a loss)
+ground_truth = Variable("USB-C", role="ground truth")
 score, explanation = F.exact_match_evaluator(response, ground_truth)
 ```
 
@@ -100,6 +111,8 @@ Gradient function for explanation: <ExactMatchEvaluatorBackward object at 0x7ac0
 ---
 
 ## Computing Gradients
+
+<!-- TODO: MUST introduce the conecpt of Run. Backward should be possible only if a Run is created -->
 
 To optimize your agent’s parameters (`system_prompt` and `user_prompt`), you need to compute the gradients of your loss function with respect to those Variables. In Afnio, a "gradient" is semantic feedback—such as a suggestion, correction, or improvement—rather than just a numeric value. Gradients are computed by calling `explanation.backward()`, which propagates feedback through the computational graph. You can then access the results in `system_prompt.grad` and `user_prompt.grad`.
 
