@@ -27,9 +27,11 @@ To load a dataset, specify:
 from afnio.utils.datasets import FacilitySupport
 
 training_data = FacilitySupport(split="train", root="data")
+validation_data = FacilitySupport(split="val", root="data")
 test_data = FacilitySupport(split="test", root="data")
 
 print(f"Number of training samples: {len(training_data)}")
+print(f"Number of validation samples: {len(validation_data)}")
 print(f"Number of test samples: {len(test_data)}")
 ```
 
@@ -42,6 +44,7 @@ Downloading ━━━━━━━━━━━━━━━━━━━━━━�
 Using downloaded and verified file: data/FacilitySupport/raw/dataset.json
 
 Number of training samples: 66
+Number of validation samples: 66
 Number of test samples: 68
 ```
 
@@ -56,31 +59,20 @@ You can index Afnio datasets manually like a list: `training_data[index]`. Each 
 ```python
 for i in range(len(training_data)):
     message, (urgency, sentiment, categories) = training_data[i]
-    print(f"Message: {message.data}")
-    print(f"Urgency: {urgency.data}, Sentiment: {sentiment.data}, Categories: {categories.data}")
+    print(f"Message: {message.data!r}")
+    print(f"Urgency: {urgency.data}")
+    print(f"Sentiment: {sentiment.data}")
+    print(f"Categories: {categories.data}")
     break
 ```
 
 _Output:_
 
 ```output
-Message: Subject: Adjusting Bi-Weekly Cleaning Schedule for My Office
-
-Dear ProCare Facility Solutions Support Team,
-
-I hope this message finds you well. My name is Dr. Alex Turner, and I have been utilizing your services for my office space for the past year. I must say, your team's dedication to maintaining a pristine environment has been commendable and greatly appreciated.
-
-I am reaching out to discuss the scheduling of our regular cleaning services. While I find the logistical challenges of coordinating these services intellectually stimulating, I believe we could optimize the current schedule to better suit the needs of my team and our workflow. Specifically, I would like to explore the possibility of adjusting our cleaning schedule to a bi-weekly arrangement, ideally on Tuesdays and Fridays, to ensure our workspace remains consistently clean without disrupting our research activities.
-
-Previously, I have attempted to adjust the schedule through the online portal, but I encountered some difficulties in finalizing the changes. I would appreciate your assistance in making these adjustments or guiding me through the process if there is a more efficient way to do so.
-
-Thank you for your attention to this matter. I look forward to your response and continued excellent service.
-
-Best regards,
-
-Dr. Alex Turner
-Cryptography Researcher
-Urgency: low, Sentiment: neutral, Categories: {"routine_maintenance_requests": false, "customer_feedback_and_complaints": false, "training_and_support_requests": false, "quality_and_safety_concerns": false, "sustainability_and_environmental_practices": false, "cleaning_services_scheduling": true, "specialized_cleaning_services": false, "emergency_repair_services": false, "facility_management_issues": false, "general_inquiries": false}
+Message: "Subject: Adjusting Bi-Weekly Cleaning Schedule for My Office\n\nDear ProCare Facility Solutions Support Team,\n\nI hope this message finds you well. My name is Dr. Alex Turner, and I have been utilizing your services for my office space for the past year. I must say, your team's dedication to maintaining a pristine environment has been commendable and greatly appreciated.\n\nI am reaching out to discuss the scheduling of our regular cleaning services. While I find the logistical challenges of coordinating these services intellectually stimulating, I believe we could optimize the current schedule to better suit the needs of my team and our workflow. Specifically, I would like to explore the possibility of adjusting our cleaning schedule to a bi-weekly arrangement, ideally on Tuesdays and Fridays, to ensure our workspace remains consistently clean without disrupting our research activities.\n\nPreviously, I have attempted to adjust the schedule through the online portal, but I encountered some difficulties in finalizing the changes. I would appreciate your assistance in making these adjustments or guiding me through the process if there is a more efficient way to do so.\n\nThank you for your attention to this matter. I look forward to your response and continued excellent service.\n\nBest regards,\n\nDr. Alex Turner\nCryptography Researcher"
+Urgency: low
+Sentiment: neutral
+Categories: {"routine_maintenance_requests": false, "customer_feedback_and_complaints": false, "training_and_support_requests": false, "quality_and_safety_concerns": false, "sustainability_and_environmental_practices": false, "cleaning_services_scheduling": true, "specialized_cleaning_services": false, "emergency_repair_services": false, "facility_management_issues": false, "general_inquiries": false}
 ```
 
 ---
