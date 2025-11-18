@@ -74,7 +74,13 @@ class SentimentAgent(cog.Module):
         )
 ```
 
-The agent constructs a multi-turn chat message and uses [`cog.ChatCompletion`](../../generated/afnio.cognitive.modules.chat_completion) to interact with a LM for sentiment classification. To do this, you need to initialize an LM client, such as an async OpenAI or Anthropic client:
+The agent constructs a multi-turn chat message and uses [`cog.ChatCompletion`](../../generated/afnio.cognitive.modules.chat_completion) to interact with a LM for sentiment classification. Before initializing an LM client—such as an async OpenAI or Anthropic client—make sure to set the appropriate API key in your environment:
+
+```python
+import os
+
+os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
+```
 
 ```python
 # Set up the LM client for forward passes
