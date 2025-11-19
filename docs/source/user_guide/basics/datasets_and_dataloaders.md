@@ -54,7 +54,7 @@ Number of test samples: 68
 
 You can index Afnio datasets manually like a list: `training_data[index]`. Each sample is typically a tuple containing the input and its labels or annotations.
 
-**Example:**
+**Example: Iterating through the Facility Support dataset**
 
 ```python
 for i in range(len(training_data)):
