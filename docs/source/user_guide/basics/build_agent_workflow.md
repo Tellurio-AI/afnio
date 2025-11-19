@@ -74,27 +74,9 @@ class SentimentAgent(cog.Module):
         )
 ```
 
-The agent constructs a multi-turn chat message and uses [`cog.ChatCompletion`](../../generated/afnio.cognitive.modules.chat_completion) to interact with a LM for sentiment classification. Before initializing an LM client—such as an async OpenAI or Anthropic client—make sure to set the appropriate API key in your environment:
+The agent constructs a multi-turn chat message and uses [`cog.ChatCompletion`](../../generated/afnio.cognitive.modules.chat_completion) to interact with a LM for sentiment classification.
 
-<details>
-<summary><code>os.environ["OPENAI_API_KEY"] = "sk-..."</code></summary>
-
-Before running the following code, make sure you have set your OpenAI API key in your environment.
-
-```python
-import os
-
-os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
-```
-
-</details>
-
-```python
-# Set up the LM client for forward passes
-fwd_model_client = AsyncOpenAI()
-```
-
-We create an instance of `SentimentAgent`:
+First, create an instance of `SentimentAgent`:
 
 ```python
 # Instantiate the agent
@@ -108,6 +90,19 @@ _Output:_
 SentimentAgent(
   (sentiment_classifier): ChatCompletion()
 )
+```
+
+Before running the agent, set your OpenAI API key and initialize the LM client that will be used by [`cog.ChatCompletion`](../../generated/afnio.cognitive.modules.chat_completion):
+
+```python
+import os
+
+os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
+```
+
+```python
+# Set up the LM client for forward passes
+fwd_model_client = AsyncOpenAI()
 ```
 
 To run the agent, call it as a function with the LM client, input data, and any arguments required by the LM (such as model name, temperature, etc.). This executes the agent’s `forward` method and automatically builds the computation graph for backpropagation on the server.
