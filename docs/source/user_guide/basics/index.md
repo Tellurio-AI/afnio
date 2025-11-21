@@ -19,12 +19,12 @@ If you're familiar with deep learning frameworks like PyTorch, check out the
 familiarize yourself with Afnio's API.
 
 If you're new to deep learning frameworks, head right into the first section of
-our step-by-step guide: [1. Tensors](variables).
+our step-by-step guide: [1. Login to Afnio Backend](login).
 
 ```{toctree}
 :maxdepth: 1
 
-0. QuickStart <../../quickstart/facility_support_sentiment>
+0. QuickStart <quickstart>
 1. Login to Afnio Backend <login>
 2. Variables <variables>
 3. Datasets and DataLoaders <datasets_and_dataloaders>
