@@ -1,5 +1,9 @@
 # Variables
 
+```{warning}
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+```
+
 Afnio Variables are the fundamental data structure for representing inputs, outputs,
 intermediate values and parameters in an agent or workflow. They can hold strings,
 numbers, or lists of these, and support automatic differentiation for optimization and

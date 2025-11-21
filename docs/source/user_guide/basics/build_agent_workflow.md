@@ -1,5 +1,9 @@
 # Build the Agent or Workflow
 
+```{warning}
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+```
+
 Afnio agents and workflows are built by composing modules that perform operations on [Variables](variables). The [afnio.cognitive](../../generated/afnio.cognitive) namespace provides all the building blocks you need to create your own agent or workflow powered by language models (LMs) Every module in Afnio subclasses [afnio.cognitive.modules.Module](../../generated/afnio.cognitive.modules.module). An agent or workflow is itself a module that can contain other modules (layers), parameters, buffers, and LM models (such as OpenAI or Anthropic clients). This modular and nested design makes it easy to build, extend, and manage complex agent architectures.
 
 In the following sections, we’ll build an agent to classify the sentiment (positive, neutral, or negative) and urgency (low, medium, or high) of enterprise support emails in the [Meta Facility Support Analyzer dataset](https://github.com/meta-llama/prompt-ops/tree/main/use-cases/facility-support-analyzer).
@@ -136,6 +140,30 @@ _Output:_
 ```output
 ['{"sentiment":"positive"}', '{"sentiment":"negative"}']
 ```
+
+````{note}
+When you instantiate an LM client with an API key, Afnio will ask for your consent to share the key with the backend for remote model execution and backpropagation.
+- The key is only used to process your requests during your session.
+- It is never stored and is removed from memory when your session ends.
+- You can type `always` to remember your choice for future sessions and suppress this prompt.
+
+**Consent prompt:**
+
+```bash
+========== [Consent Required] ==========
+Your LM model API key will be sent to the Tellurio server for remote model execution and backpropagation.
+
+Please review the following:
+  • Tellurio will never use your key except to execute your requests.
+  • The key is only used during your session.
+  • The key is never stored and is removed from memory when your session ends.
+
+Do you consent to share your API key with the server?
+Type 'yes' to allow just this time, or 'always' to allow and remember your choice for all future sessions.
+Consent [yes/always/no]: always
+```
+
+````
 
 ---
 
@@ -362,4 +390,8 @@ Urgency: high
 Response: Subject: Immediate Attention Required: Emergency Repair Needed
 
 Thank you for your message. One of our operators will reach out to you in the next 15 minutes to address your urgent concerns.
+```
+
+```
+
 ```
