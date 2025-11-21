@@ -132,7 +132,7 @@ afnio.set_backward_model_client(
     completion_args={"temperature": 0, "max_completion_tokens": 32000},
 )
 
-with te.init("username", "my-project"):
+with te.init("username", "my-project"):  # replace "username" with your Tellurio Studio username (slug format)
     explanation.backward()
 
     print(system_prompt.grad)
@@ -191,7 +191,7 @@ Gradient accumulation is especially useful when you have several evaluation metr
 **Example: Accumulating gradients from multiple evaluation metrics**
 
 ```python
-with te.init("username", "my-project"):
+with te.init("username", "my-project"):  # replace "username" with your Tellurio Studio username (slug format)
     # Re-run forward pass to build new computational graph
     response, _ = forward_pass()
 
