@@ -1,5 +1,9 @@
 # Automatic Differentiation
 
+```{warning}
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+```
+
 When training AI agents and workflows, the most commonly used optimization algorithm is **back propagation**, where parameters such as prompts—or even specific sections of a prompt—are adjusted based on the gradient of the loss function with respect to the given parameter.
 
 In Afnio, a **gradient** is not just a numeric value—it is semantic feedback: a meaningful suggestion, correction, or improvement for a prompt or template. Gradients in Afnio represent how your agent’s language or logic should be updated to better achieve the desired outcome, based on feedback from evaluators, users, or other modules.
@@ -15,7 +19,7 @@ Afnio builds a **computational graph** from your operations on [Variables](varia
 
 Consider a simple retrieval-augmented agent, with three context inputs (`c1`, `c2`, and `c3`), a user query (`user_query`), two learnable prompts (`system_prompt` and `user_prompt`), and a ground truth answer (`ground_truth`) for evaluation with some loss. It can be defined in Afnio as follows:
 
-**Example:**
+**Example: Defining a retrieval-augmented agent and building the computational graph**
 
 <details>
 <summary><code>os.environ["OPENAI_API_KEY"] = "sk-..."</code></summary>
@@ -112,13 +116,13 @@ Gradient function for explanation: <ExactMatchEvaluatorBackward object at 0x7ac0
 
 ## Computing Gradients
 
-<!-- TODO: MUST introduce the conecpt of Run. Backward should be possible only if a Run is created -->
-
 To optimize your agent’s parameters (`system_prompt` and `user_prompt`), you need to compute the gradients of your loss function with respect to those Variables. In Afnio, a "gradient" is semantic feedback—such as a suggestion, correction, or improvement—rather than just a numeric value. Gradients are computed by calling `explanation.backward()`, which propagates feedback through the computational graph. You can then access the results in `system_prompt.grad` and `user_prompt.grad`.
 
 Afnio uses language models to generate semantic feedback during backpropagation. Before calling `backward()`, you must specify which model to use for generating these gradients by calling `set_backward_model_client`. This function sets the backend model (such as OpenAI GPT-4.1) that will interpret the explanation and produce meaningful updates for your Variables.
 
-**Example:**
+In Afnio, the backward graph for optimization is built remotely on the Afnio backend, which is hosted on [Tellurio Studio](https://platform.tellurio.ai/). To perform backpropagation and enable gradient computation, you must run it within a [Run](runs_and_experiments) context manager. For more details, see [Runs and Experiments](runs_and_experiments).
+
+**Example: Creating an optimization Run and computing gradients**
 
 ```python
 import afnio
@@ -127,16 +131,19 @@ afnio.set_backward_model_client(
     "openai/gpt-4.1",
     completion_args={"temperature": 0, "max_completion_tokens": 32000},
 )
-explanation.backward()
-print(system_prompt.grad)
-print(user_prompt.grad)
+
+with te.init("username", "my-project"):
+    explanation.backward()
+
+    print(system_prompt.grad)
+    print(user_prompt.grad)
 ```
 
 _Output:_
 
 ```output
-[Variable(data=The system prompt establishes expertise but does not explicitly instruct the assistant to provide answers with full technical precision or to match product specifications exactly. To improve exact match performance, clarify that answers must use the precise terminology and formatting found in the product information (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)]
-[Variable(data=Here is the combined feedback we got for this specific user prompt and other variables: The user prompt instructs to answer with a single word but does not emphasize the importance of using the exact string from the product info. To reduce mismatches, specify that the answer should be copied verbatim from the product details when applicable, especially for technical terms or product specifications., role=feedback to user prompt, requires_grad=False)]
+[Variable(data=The system prompt establishes expertise but does not reinforce the need for precision or exactness in responses. To improve exact match performance, clarify that answers must use the precise terminology as found in the product information, including specific suffixes or variants (e.g., 'USB-C' instead of 'USB')., role=feedback to system prompt, requires_grad=False)]
+[Variable(data=Here is the combined feedback we got for this specific user prompt and other variables: The user prompt instructs to answer with a single word but does not specify that the word must match the product information exactly. Strengthen the instruction by stating that the answer should be the exact term as described in the product details, including any suffixes or variants (e.g., 'USB-C')., role=feedback to user prompt, requires_grad=False)]
 ```
 
 ```{note}
@@ -154,7 +161,7 @@ We run `backward()` on `explanation` rather than `score` because the `score` is 
 
 After accumulating gradients from multiple metrics or tasks, you may want to reset the `.grad` attribute before starting a new round of evaluation or optimization. This prevents outdated feedback from affecting future updates.
 
-**Example:**
+**Example: Clearing accumulated gradients before a new optimization round**
 
 ```python
 # Clear accumulated gradients for a Variable
@@ -181,52 +188,53 @@ When optimizing agents, you may want to aggregate feedback from multiple metrics
 
 Gradient accumulation is especially useful when you have several evaluation metrics (such as accuracy, relevance, and clarity), or when you are training on multiple tasks and want to combine their feedback before updating your agent.
 
-**Example:**
+**Example: Accumulating gradients from multiple evaluation metrics**
 
 ```python
-# Re-run forward pass to build new computational graph
-response, _ = forward_pass()
+with te.init("username", "my-project"):
+    # Re-run forward pass to build new computational graph
+    response, _ = forward_pass()
 
-# Metric 1: Exact match evaluator
-score1, explanation1 = F.exact_match_evaluator(response, ground_truth)
+    # Metric 1: Exact match evaluator
+    score1, explanation1 = F.exact_match_evaluator(response, ground_truth)
 
-# Metric 2: LM judge for ambiguity
-judge_task = Variable(
-    "You are an evaluation assistant. Assess if the prediction respects the "
-    "specified criteria compared to the target. Return a JSON object with two "
-    "fields: 'score' (TRUE if the prediction fully respects the criteria, "
-    "otherwise FALSE) and 'explanation' (a brief justification).",
-    role="evaluation task",
-)
-criteria = Variable(data="unambiguous", role="english text")
-judge_instruction = Variable(
-    data="<CRITERIA>{criteria}</CRITERIA>\n<PREDICTION>{prediction}</PREDICTION>\n<TARGET>{target}</TARGET>",
-    role="judge instruction",
-)
-messages = [
-    {"role": "system", "content": [judge_task]},
-    {"role": "user", "content": [judge_instruction]},
-]
-score2, explanation2 = F.lm_judge_evaluator(
-    AsyncOpenAI(),
-    messages,
-    response,
-    ground_truth,
-    inputs={"criteria": criteria},
-    model="gpt-4.1",
-    temperature=0,
-)
+    # Metric 2: LM judge for ambiguity
+    judge_task = Variable(
+        "You are an evaluation assistant. Assess if the prediction respects the "
+        "specified criteria compared to the target. Return a JSON object with two "
+        "fields: 'score' (TRUE if the prediction fully respects the criteria, "
+        "otherwise FALSE) and 'explanation' (a brief justification).",
+        role="evaluation task",
+    )
+    criteria = Variable(data="unambiguous", role="english text")
+    judge_instruction = Variable(
+        data="<CRITERIA>{criteria}</CRITERIA>\n<PREDICTION>{prediction}</PREDICTION>\n<TARGET>{target}</TARGET>",
+        role="judge instruction",
+    )
+    messages = [
+        {"role": "system", "content": [judge_task]},
+        {"role": "user", "content": [judge_instruction]},
+    ]
+    score2, explanation2 = F.lm_judge_evaluator(
+        AsyncOpenAI(),
+        messages,
+        response,
+        ground_truth,
+        inputs={"criteria": criteria},
+        model="gpt-4.1",
+        temperature=0,
+    )
 
-# Accumulate gradients from all explanations
-explanation1.backward(retain_graph=True)
-print("Gradients after first backward (exact match):")
-for idx, grad in enumerate(system_prompt.grad):
-    print(f"[{idx}] {grad!r}")
+    # Accumulate gradients from all explanations
+    explanation1.backward(retain_graph=True)
+    print("Gradients after first backward (exact match):")
+    for idx, grad in enumerate(system_prompt.grad):
+        print(f"[{idx}] {grad!r}")
 
-explanation2.backward()
-print("\n\nGradients after second backward (exact match + LM judge):")
-for idx, grad in enumerate(system_prompt.grad):
-    print(f"[{idx}] {grad!r}")
+    explanation2.backward()
+    print("\n\nGradients after second backward (exact match + LM judge):")
+    for idx, grad in enumerate(system_prompt.grad):
+        print(f"[{idx}] {grad!r}")
 ```
 
 _Output:_
@@ -249,7 +257,7 @@ Gradient accumulation enables flexible multi-metric and multi-task optimization,
 
 By default, all Variables with `requires_grad=True` track their computation history and support gradient computation. However, you may want to disable gradient tracking in situations where you have already optimized your system and only need to perform inference on new input data. In these cases, only forward computations are required, and disabling gradients can improve efficiency.
 
-You can use the `afnio.no_grad()` context manager:
+**Example: Disabling gradient tracking with `afnio.no_grad()` context manager**
 
 ```python
 user_message = F.sum([c1, c2, c3]) + user_prompt
@@ -267,7 +275,7 @@ True
 False
 ```
 
-Or use the `detach()` method to create a Variable that does not track gradients:
+**Example: Using `detach()` to create a Variable that does not track gradients**
 
 ```python
 user_message = F.sum([c1, c2, c3]) + user_prompt
