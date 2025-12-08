@@ -1,3 +1,4 @@
+import inspect
 import logging
 import threading
 import time
@@ -632,10 +633,13 @@ class Variable:
                 )
             end_value = [_serialize_arg(g) for g in value]
         elif field == "_grad_fn":
-            raise RuntimeError(
-                "Setting `grad_fn` is only allowed on the server by the autodiff "
-                "engine. Do not use `_allow_grad_fn_assignment()` on the client."
-            )
+            # Only allow notification if inside the `__iadd__` method
+            if not _called_directly_from_iadd():
+                raise RuntimeError(
+                    "Setting `grad_fn` is only allowed on the server by the autodiff "
+                    "engine. Do not use `_allow_grad_fn_assignment()` on the client."
+                )
+            end_value = value.node_id  # Use only the node ID for notification
         else:
             end_value = value
 
@@ -831,3 +835,21 @@ def _allow_grad_fn_assignment():
         yield  # Execute the block
     finally:
         _grad_fn_assignment_allowed.value = previous_state  # Restore the original state
+
+
+def _called_directly_from_iadd():
+    """
+    Check if the current function call stack indicates that we are being called
+    directly from the `Variable.__iadd__` method.
+    """
+    stack = inspect.stack()
+    # Look for the frame corresponding to __iadd__
+    for frame in stack:
+        if frame.function == "__iadd__":
+            # Check filename
+            if frame.filename.endswith("_variable.py"):
+                # Check if 'self' is in locals and is a Variable
+                self_obj = frame.frame.f_locals.get("self")
+                if self_obj is not None and type(self_obj).__name__ == "Variable":
+                    return True
+    return False

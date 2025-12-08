@@ -462,9 +462,9 @@ class Trainer:
 
         Args:
             agent: AI agent (or flow) to fit.
-            train_dataloader: An iterable or :class:`~afnio.util.data.DataLoader`
+            train_dataloader: An iterable or :class:`~afnio.utils.data.DataLoader`
                 specifying training samples.
-            val_dataloader: An iterable or or :class:`~afnio.util.data.DataLoader`
+            val_dataloader: An iterable or or :class:`~afnio.utils.data.DataLoader`
                 specifying validation samples.
             ckpt_path: Path of the checkpoint from which training is resumed. Otherwise,
                 if there is no checkpoint file at the path, an exception is raised.
@@ -935,12 +935,14 @@ class Trainer:
 def get_batch_size(batch):
     """
     Returns the number of samples in a batch, supporting all DataLoader output formats:
+
     - If batch is a dict: returns the length of the first value if it's a
       list/tuple/Variable, else 1.
     - If batch is a tuple or list: recursively checks the first element.
     - If batch is a Variable: returns the length of its .data attribute if possible,
       else 1.
     - Otherwise: returns 1 (single sample).
+
     Raises:
         ValueError: If the batch is empty (size 0).
     """

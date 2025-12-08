@@ -84,10 +84,10 @@ class TellurioClient:
         Args:
             base_url (str, optional): The base URL of the Tellurio backend. If not
                 provided, it defaults to the value of the
-                `TELLURIO_BACKEND_HTTP_BASE_URL` environment variable
+                ``TELLURIO_BACKEND_HTTP_BASE_URL`` environment variable
                 or "https://platform.tellurio.ai".
             port (int, optional): The port number for the backend. If not provided,
-                it defaults to the value of the `TELLURIO_BACKEND_HTTP_PORT`
+                it defaults to the value of the ``TELLURIO_BACKEND_HTTP_PORT``
                 environment variable or 443.
         """
         self.base_url = base_url or os.getenv(
@@ -105,8 +105,10 @@ class TellurioClient:
         Logs in the user using an API key and verifies its validity.
 
         Credential resolution order:
-        1. If `api_key` is provided, it is used.
-        2. Otherwise, if the `TELLURIO_API_KEY` environment variable is set, it is used.
+
+        1. If ``api_key`` is provided, it is used.
+        2. Otherwise, if the ``TELLURIO_API_KEY`` environment variable is set,
+            it is used.
         3. Otherwise, if not relogin, attempts to load a stored API key from
             the keyring.
 
@@ -115,7 +117,7 @@ class TellurioClient:
 
         Args:
             api_key (str, optional): The user's API key. If not provided, the method
-                attempts to use the `TELLURIO_API_KEY` environment variable, then the
+                attempts to use the ``TELLURIO_API_KEY`` environment variable, then the
                 keyring.
             relogin (bool): If True, forces a re-login and requires a new API key.
 

@@ -22,13 +22,13 @@ def login(api_key: str = None, relogin=False):
     Tellurio Studio backend.
 
     This function authenticates the user using an API key, which can be provided
-    directly, via the `TELLURIO_API_KEY` environment variable, or retrieved from the
+    directly, via the ``TELLURIO_API_KEY`` environment variable, or retrieved from the
     local keyring. On successful authentication, it establishes a WebSocket connection
     for real-time communication and stores the API key securely for future use.
 
     Args:
         api_key (str, optional): The user's API key. If not provided, the function will
-            attempt to use the `TELLURIO_API_KEY` environment variable. If that is not
+            attempt to use the ``TELLURIO_API_KEY`` environment variable. If that is not
             set, it will look for a stored API key in the local keyring.
         relogin (bool): If True, forces a re-login and requires the user to provide a
             new API key (either directly or via the environment variable).
@@ -36,6 +36,7 @@ def login(api_key: str = None, relogin=False):
     Returns:
         dict: A dictionary containing the user's email, username, and session ID for the
         WebSocket connection. Example:
+
             {
                 "email": "user@example.com",
                 "username": "user123",

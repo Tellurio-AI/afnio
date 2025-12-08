@@ -168,24 +168,28 @@ def set_backward_model_client(
     Set the global model client for backward operations.
 
     Args:
-        model_path (str): Path in the format "provider/model_name"
-          (e.g., "openai/gpt-4o"). Default: ``"openai/gpt-4o"``.
+        model_path (str): Path in the format ``provider/model_name``
+            (e.g., ``"openai/gpt-4o"``). Default: ``"openai/gpt-4o"``.
+
         client_args (Dict): Arguments to initialize the model client such as:
-          - api_key (str): The client API key.
-          - organization (str): The organization to bill.
-          - base_url (str): The model base endpoint URL (useful when models are
-            behind a proxy).
-          - etc.
-        completion_args (Dict): Arguments to pass to `achat()` during usage such as:
-          - model (str): The model to use (e.g., "gpt-4o").
-          - temperature (float): Amount of randomness injected into the response.
-          - max_completion_tokens (int): Maximum number of tokens to generate.
-          - etc.
+
+            - ``api_key`` (str): The client API key.
+            - ``organization`` (str): The organization to bill.
+            - ``base_url`` (str): The model base endpoint URL (useful when models are
+              behind a proxy).
+            - etc.
+
+        completion_args (Dict): Arguments to pass to ``achat()`` during usage such as:
+
+            - ``model`` (str): The model to use (e.g., ``gpt-4o``).
+            - ``temperature`` (float): Amount of randomness injected into the response.
+            - ``max_completion_tokens`` (int): Maximum number of tokens to generate.
+            - etc.
 
     .. note::
 
-            For a complete list of supported `client_args` and `completion_args` for
-            each model, refer to the respective API documentation.
+        For a complete list of supported ``client_args`` and ``completion_args``
+        for each model, refer to the respective API documentation.
     """
     try:
         provider, model = model_path.split("/", 1)

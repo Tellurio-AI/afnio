@@ -13,34 +13,35 @@ from afnio.models import ChatCompletionModel
 class DeterministicEvaluator(Function):
     """
     Evaluates predictions deterministically using a user-defined evaluation function
-    within the `afnio` framework, supporting automatic differentiation.
+    within the ``afnio`` framework, supporting automatic differentiation.
 
-    This class inherits from `Function` and requires both the `forward` and
-    `backward` methods to be defined.
+    This class inherits from ``Function`` and requires both the ``forward`` and
+    ``backward`` methods to be defined.
 
-    The `DeterministicEvaluator` function computes a `score` and an `explanation` based
-    on the `prediction` and `target` inputs using a user-defined evaluation function
-    (`eval_fn`). The evaluation function's purpose is described by `eval_fn_purpose`.
+    The ``DeterministicEvaluator`` function computes a ``score`` and an ``explanation`` based
+    on the ``prediction`` and ``target`` inputs using a user-defined evaluation function
+    (``eval_fn``). The evaluation function's purpose is described by ``eval_fn_purpose``.
     Outputs include a numerical or textual score and a textual explanation, both wrapped
-    as  `Variable` objects.
+    as  ``Variable`` objects.
 
-    The `prediction` is a `Variable`. The `target` can be a string, a list of strings,
-    or a `Variable`. Each `Variable` passed as an input argument can have either
-    a scalar or a list `.data` field, supporting both individual samples and batch
-    processing. For batch processing, the lengths of `prediction` and `target` must
+    The ``prediction`` is a ``Variable``. The ``target`` can be a string, a list of strings,
+    or a ``Variable``. Each ``Variable`` passed as an input argument can have either
+    a scalar or a list ``.data`` field, supporting both individual samples and batch
+    processing. For batch processing, the lengths of ``prediction`` and ``target`` must
     match.
 
-    The `success_fn` parameter is a user-defined function that returns `True` when
-    all predictions evaluated by `eval_fn` are considered successful, and `False`
-    otherwise. If `success_fn` returns `True`, the `backward` pass will skip gradient
+    The ``success_fn`` parameter is a user-defined function that returns ``True`` when
+    all predictions evaluated by ``eval_fn`` are considered successful, and ``False``
+    otherwise. If ``success_fn`` returns ``True``, the ``backward`` pass will skip gradient
     calculations and directly return an empty gradient, optimizing computational time.
 
-    The `reduction_fn` parameter specifies the aggregation function to use for scores
+    The ``reduction_fn`` parameter specifies the aggregation function to use for scores
     across a batch of predictions and targets. When specified, the reduction function's
-    purpose is described using `reduction_fn_purpose`. If aggregation is not desired,
-    set `reduction_fn` and `reduction_fn_purpose` to `None`.
+    purpose is described using ``reduction_fn_purpose``. If aggregation is not desired,
+    set ``reduction_fn`` and ``reduction_fn_purpose`` to ``None``.
 
     Example with scalar inputs:
+
         >>> prediction = Variable(
         ...     data="green",
         ...     role="color prediction",
@@ -64,6 +65,7 @@ class DeterministicEvaluator(Function):
         'Reassess the criteria that led to the initial prediction of 'green'.'
 
     Example with batched inputs:
+
         >>> prediction = Variable(
         ...     data=["green", "blue"],
         ...     role="color prediction",
@@ -118,32 +120,34 @@ class DeterministicEvaluator(Function):
 @evaluator
 class ExactMatchEvaluator(Function):
     """
-    Evaluates predictions using exact matching within the `afnio` framework,
+    Evaluates predictions using exact matching within the ``afnio`` framework,
     supporting automatic differentiation.
 
-    This class inherits from `Function` and requires both the `forward` and
-    `backward` methods to be defined.
+    This class inherits from ``Function`` and requires both the ``forward`` and
+    ``backward`` methods to be defined.
 
-    The `ExactMatchEvaluator` function computes a `score` and an `explanation` by
-    comparing the `data` fields of a `prediction` and a `target` for an exact match.
+    The ``ExactMatchEvaluator`` function computes a ``score`` and an ``explanation`` by
+    comparing the ``data`` fields of a ``prediction`` and a ``target`` for an exact match.
     For each sample:
-    - A score of `1` is assigned for an exact match.
-    - A score of `0` is assigned otherwise.
 
-    The `prediction` is a `Variable`. The `target` can be a string, a list of strings,
-    or a `Variable`. Each `Variable` passed as an input argument can have either
-    a scalar or a list `.data` field, supporting both individual samples and batch
-    processing. For batch processing, the lengths of `prediction` and `target` must
+    - A score of ``1`` is assigned for an exact match.
+    - A score of ``0`` is assigned otherwise.
+
+    The ``prediction`` is a ``Variable``. The ``target`` can be a string, a list of strings,
+    or a ``Variable``. Each ``Variable`` passed as an input argument can have either
+    a scalar or a list ``.data`` field, supporting both individual samples and batch
+    processing. For batch processing, the lengths of ``prediction`` and ``target`` must
     match.
 
     If batched inputs are provided, the scores can be aggregated using an optional
-    `reduction_fn`, such as `sum`. The purpose of the reduction is described using
-    `reduction_fn_purpose`. If aggregation is not desired, set `reduction_fn` and
-    `reduction_fn_purpose` to `None`.
+    ``reduction_fn``, such as ``sum``. The purpose of the reduction is described using
+    ``reduction_fn_purpose``. If aggregation is not desired, set ``reduction_fn`` and
+    ``reduction_fn_purpose`` to ``None``.
 
     Example with scalar inputs:
+
         >>> prediction = Variable(
-        ...     data="green",,
+        ...     data="green",
         ...     role="color prediction",
         ...     requires_grad=True
         ... )
@@ -158,6 +162,7 @@ class ExactMatchEvaluator(Function):
         'Reassess the criteria that led to the initial prediction of 'green'.'
 
     Example with batched inputs:
+
         >>> prediction = Variable(
         ...     data=["green", "blue"],
         ...     role="color prediction",
@@ -201,46 +206,48 @@ class ExactMatchEvaluator(Function):
 class LMJudgeEvaluator(Function):
     r"""
     Implements an evaluation of a model prediction using a language model (LM) as the
-    judge within the `afnio` framework, supporting automatic differentiation.
+    judge within the ``afnio`` framework, supporting automatic differentiation.
 
-    This class inherits from `Function` and requires both the `forward` and
-    `backward` methods to be defined.
+    This class inherits from ``Function`` and requires both the ``forward`` and
+    ``backward`` methods to be defined.
 
-    This function returns a `score` and an `explanation`, both as `Variable` objects,
-    by comparing a `prediction` against a `target` (when present) using a composite
-    prompt. The prompt is constructed from a list of `messages` and optional `inputs`,
+    This function returns a ``score`` and an ``explanation``, both as ``Variable`` objects,
+    by comparing a ``prediction`` against a ``target`` (when present) using a composite
+    prompt. The prompt is constructed from a list of ``messages`` and optional ``inputs``,
     which can dynamically populate placeholders in the message templates. The evaluation
-    process leverages the specified `forward_model_client` to perform the
+    process leverages the specified ``forward_model_client`` to perform the
     LM-based assessment.
 
-    The `prediction` is a `Variable`. The `target` can be a string, a list of strings,
-    or a `Variable`. Similarly, the `inputs` dictionary can include strings, lists of
-    strings, or `Variable`s. Each `Variable` passed as an input argument can have either
+    The ``prediction`` is a ``Variable``. The ``target`` can be a string, a list of strings,
+    or a ``Variable``. Similarly, the ``inputs`` dictionary can include strings, lists of
+    strings, or ``Variable``s. Each ``Variable`` passed as an input argument can have either
     a scalar or a list `.data` field, supporting both individual samples and batch
-    processing. For batch processing, the lengths of `prediction`, `target`, and any
-    batched `inputs` must match.
+    processing. For batch processing, the lengths of ``prediction``, ``target``, and any
+    batched ``inputs`` must match.
 
-    The `success_fn` parameter is a user-defined function that returns `True` when
-    all predictions evaluated by the LM as Judge are considered successful, and `False`
-    otherwise. If `success_fn` returns `True`, the `backward` pass will skip gradient
+    The ``success_fn`` parameter is a user-defined function that returns ``True`` when
+    all predictions evaluated by the LM as Judge are considered successful, and ``False``
+    otherwise. If ``success_fn`` returns ``True``, the ``backward`` pass will skip gradient
     calculations and directly return an empty gradient, optimizing computational time.
 
     If you are processing a batch of predictions and targets, you can use the
-    `reduction_fn` to aggregate individual scores (e.g., using `sum` to compute a total
-    score). The `reduction_fn_purpose` parameter is a brief description of the
+    ``reduction_fn`` to aggregate individual scores (e.g., using ``sum`` to compute a total
+    score). The ``reduction_fn_purpose`` parameter is a brief description of the
     aggregation’s purpose (e.g., `"summation"`). If you don’t want any aggregation, set
-    both `reduction_fn` and `reduction_fn_purpose` to `None`.
+    both ``reduction_fn`` and ``reduction_fn_purpose`` to ``None``.
 
-    The function operates in two modes controlled by `eval_mode`:
-    - **`eval_mode=True` (default)** – Computes gradients for `prediction` only. Use it
+    The function operates in two modes controlled by ``eval_mode``:
+
+    - **eval_mode=True (default)** – Computes gradients for ``prediction`` only. Use it
       for direct feedback on predictions.
-    - **`eval_mode=False`** – Computes gradients for `messages` and `inputs`. Use it to
+    - **eval_mode=False** – Computes gradients for ``messages`` and ``inputs``. Use it to
       optimize the evaluator or align with human evaluation datasets.
 
     Additional model parameters, such as temperature, max tokens, or seed values, can
-    be passed through `completion_args` to customize the LLM's behavior.
+    be passed through ``completion_args`` to customize the LLM's behavior.
 
     Example with scalar inputs:
+
         >>> task = Variable(
         ...     "Evaluate if the translation is accurate.",
         ...     role="evaluation task",
@@ -280,6 +287,7 @@ class LMJudgeEvaluator(Function):
         'The translated text should be in Italian.'
 
     Example with batched inputs:
+
         >>> task = Variable(
         ...     "Evaluate if the translation is accurate.",
         ...     role="evaluation task",

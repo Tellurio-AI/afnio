@@ -19,6 +19,16 @@ from ._utils import (
     _validate_typed_sequence,
 )
 
+try:
+    from importlib.metadata import version as _version
+except ImportError:
+    from importlib_metadata import version as _version
+
+try:
+    __version__ = _version("afnio")
+except Exception:
+    __version__ = "unknown"
+
 __all__ = [
     "GradientEdge",
     "Node",

@@ -135,6 +135,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+docs/.venv-docs/
 
 # Spyder project settings
 .spyderproject
@@ -181,3 +182,7 @@ cython_debug/
 
 # Temporary folder
 tmp/
+
+#Sphinx docs
+docs/_build/
+docs/source/generated/
