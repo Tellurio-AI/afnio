@@ -7,10 +7,16 @@ and optimize AI agents and end-to-end workflows for classification, information
 retrieval, question-answering, etc.
 
 ```{toctree}
-:maxdepth: 2
+:maxdepth: 1
+:class: afnio-overview-toctree
 
 install-afnio/index
 quickstart/facility_support_sentiment
+```
+
+```{toctree}
+:maxdepth: 2
+
 user_guide/index
 afnio-api/index
 ```

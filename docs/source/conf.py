@@ -52,6 +52,7 @@ templates_path = ["_templates"]
 html_theme = "pydata_sphinx_theme"
 html_title = "Afnio"
 html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 html_logo = "_static/img/afnio-logo-1024x1024.png"
 html_theme_options = {
     "logo": {
