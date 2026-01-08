@@ -1,7 +1,7 @@
 # Variables
 
 ```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
 ```
 
 Afnio Variables are the fundamental data structure for representing inputs, outputs,

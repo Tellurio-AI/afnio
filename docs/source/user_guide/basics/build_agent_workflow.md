@@ -1,7 +1,7 @@
 # Build the Agent or Workflow
 
 ```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
 ```
 
 Afnio agents and workflows are built by composing modules that perform operations on [Variables](variables). The [afnio.cognitive](../../generated/afnio.cognitive) namespace provides all the building blocks you need to create your own agent or workflow powered by language models (LMs) Every module in Afnio subclasses [afnio.cognitive.modules.Module](../../generated/afnio.cognitive.modules.module). An agent or workflow is itself a module that can contain other modules (layers), parameters, buffers, and LM models (such as OpenAI or Anthropic clients). This modular and nested design makes it easy to build, extend, and manage complex agent architectures.
