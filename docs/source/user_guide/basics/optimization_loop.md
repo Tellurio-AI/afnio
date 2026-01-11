@@ -132,6 +132,18 @@ Using downloaded and verified file: data/FacilitySupport/raw/dataset.json
 
 Using downloaded and verified file: data/FacilitySupport/raw/dataset.json
 
+
+========== [Consent Required] ==========
+Your LM model API key will be sent to the Tellurio server for remote model execution and backpropagation.
+
+Please review the following:
+  • Tellurio will never use your key except to execute your requests.
+  • The key is only used during your session.
+  • The key is never stored and is removed from memory when your session ends.
+
+Do you consent to share your API key with the server?
+Type 'yes' to allow just this time, or 'always' to allow and remember your choice for all future sessions.
+Consent [yes/always/no]: always
 ```
 
 ---
