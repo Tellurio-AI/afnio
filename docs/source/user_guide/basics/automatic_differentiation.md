@@ -120,7 +120,7 @@ To optimize your agent’s parameters (`system_prompt` and `user_prompt`), you n
 
 Afnio uses language models to generate semantic feedback during backpropagation. Before calling `backward()`, you must specify which model to use for generating these gradients by calling `set_backward_model_client`. This function sets the backend model (such as OpenAI GPT-4.1) that will interpret the explanation and produce meaningful updates for your Variables.
 
-In Afnio, the backward graph for optimization is built remotely on the Afnio backend, which is hosted on [Tellurio Studio](https://platform.tellurio.ai/). To perform backpropagation and enable gradient computation, you must run it within a [Run](runs_and_experiments) context manager. For more details, see [Runs and Experiments](runs_and_experiments).
+In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
 
 **Example: Creating an optimization Run and computing gradients**
 
@@ -132,7 +132,8 @@ afnio.set_backward_model_client(
     completion_args={"temperature": 0, "max_completion_tokens": 32000},
 )
 
-with te.init("username", "my-project"):  # replace "username" with your Tellurio Studio username (slug format)
+# Create Tellurio Run — replace "username" with your Tellurio Studio username slug
+with te.init("username", "my-project"):
     explanation.backward()
 
     print(system_prompt.grad)
@@ -191,7 +192,9 @@ Gradient accumulation is especially useful when you have several evaluation metr
 **Example: Accumulating gradients from multiple evaluation metrics**
 
 ```python
-with te.init("username", "my-project"):  # replace "username" with your Tellurio Studio username (slug format)
+# Create Tellurio Run — replace "username" with your Tellurio Studio username slug
+with te.init("username", "my-project"):
+
     # Re-run forward pass to build new computational graph
     response, _ = forward_pass()
 
