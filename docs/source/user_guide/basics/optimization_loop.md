@@ -405,8 +405,10 @@ optimizer = afnio.optim.TGD(
     reasoning_effort="low",
 )
 
-epochs = 5
-with te.init("username", "my-project"):  # replace "username" with your Tellurio Studio username (slug format)
+# Create Tellurio Run — replace "username" with your Tellurio Studio username slug
+with te.init("username", "my-project"):
+    epochs = 5
+
     for t in range(epochs):
         print(f"Epoch {t+1}\n-------------------------------")
         train_loop(train_dataloader, agent, loss_fn, optimizer)
@@ -453,6 +455,10 @@ Test Error:
  Accuracy: 72.1%, Avg loss: 16.333333
 
 Done!
+```
+
+```{note}
+In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
 ```
 
 ---
