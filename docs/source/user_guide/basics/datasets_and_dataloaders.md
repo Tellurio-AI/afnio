@@ -1,7 +1,7 @@
 # Datasets and DataLoaders
 
 ```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).. See [Logging in to Afnio Backend](login) for details.
+Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
 ```
 
 Code for processing data samples can quickly become complex and difficult to maintain. For better readability and modularity, it's best to keep your dataset code decoupled from your agent training code. Afnio provides two data primitives, `afnio.utils.data.Dataset` and `afnio.utils.data.DataLoader`, which allow you to use pre-loaded datasets as well as your own data. `Dataset` stores the samples and their corresponding labels, while `DataLoader` wraps an iterable around the `Dataset` to enable easy access, batching and shuffling of samples. These tools help you organize, preprocess, and batch your data for agent workflows, evaluation, and optimization.
