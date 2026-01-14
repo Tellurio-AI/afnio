@@ -391,7 +391,3 @@ Response: Subject: Immediate Attention Required: Emergency Repair Needed
 
 Thank you for your message. One of our operators will reach out to you in the next 15 minutes to address your urgent concerns.
 ```
-
-```
-
-```
