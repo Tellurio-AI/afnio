@@ -25,7 +25,7 @@ SENTIMENT_RESPONSE_FORMAT = {
 }
 
 
-class FacilitySupportAnalyzer(cog.Module):
+class SentimentAnalyzer(cog.Module):
 
     def __init__(self):
         super().__init__()
