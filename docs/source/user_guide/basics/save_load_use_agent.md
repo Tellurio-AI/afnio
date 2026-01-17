@@ -20,7 +20,7 @@ from afnio.models.openai import AsyncOpenAI
 os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
 
 fwd_model = AsyncOpenAI()
-agent = agents.FacilitySupportAnalyzer()
+agent = agents.SentimentAnalyzer()
 
 response = agent(
     fwd_model,
@@ -42,7 +42,7 @@ _Output:_
 Afnio agents store the learned parameters in an internal state dictionary, called `state_dict`. These can be persisted via the `afnio.save` method:
 
 ```python
-path = "facility_support_analyzer.hf"
+path = "sentiment_analyzer.hf"
 afnio.save(agent.state_dict(), path)
 
 print(f"Saved agent state: {path} (exists={os.path.exists(path)})")
@@ -51,13 +51,13 @@ print(f"Saved agent state: {path} (exists={os.path.exists(path)})")
 _Output:_
 
 ```output
-Saved agent state: facility_support_analyzer.hf (exists=True)
+Saved agent state: sentiment_analyzer.hf (exists=True)
 ```
 
 To load agent parameters, you need to create an instance of the same agent first, and then load the parameters using `load_state_dict()` method.
 
 ```python
-new_agent = agents.FacilitySupportAnalyzer()
+new_agent = agents.SentimentAnalyzer()
 new_agent.load_state_dict(
     afnio.load(path),
     model_clients={"sentiment_classifier.forward_model_client": AsyncOpenAI()},
@@ -70,7 +70,7 @@ print(new_agent)
 _Output:_
 
 ```output
-FacilitySupportAnalyzer(
+SentimentAnalyzer(
   (sentiment_classifier): ChatCompletion()
 )
 ```
@@ -88,7 +88,7 @@ Save only serializable pieces (agent state, optimizer state, metadata):
 ```python
 # Create forward LM client and example agent
 fwd_model = AsyncOpenAI()
-agent = agents.FacilitySupportAnalyzer()
+agent = agents.SentimentAnalyzer()
 
 # Define optimizer (only to show it can be included in the checkpoint)
 # and run a single step so optimizer.state_dict() is populated
