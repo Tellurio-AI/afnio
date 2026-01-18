@@ -358,6 +358,8 @@ INFO     : Run 'epic_kebab_599' marked as COMPLETED.
 
 If you want full control over every step, you can still use a manual optimization loop as shown in [Optimization Loop](optimization_loop). For most workflows, however, `Trainer` is the fastest and easiest way to train and evaluate agents in Afnio.
 
+---
+
 ## Further Reading
 
 - [Optimization Loop](optimization_loop)

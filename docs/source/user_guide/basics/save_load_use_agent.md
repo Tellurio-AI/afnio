@@ -6,6 +6,8 @@ Before running any code, ensure you are logged in to the Afnio backend (`afnio l
 
 Afnio agents (subclasses of `cog.Module`) expose `state_dict()` / `load_state_dict(...)` to persist trained parameters and minimal metadata; saving and restoring agent state enables reproducible evaluation, resuming training, safe deployment, and sharing of model parameters without serializing full objects.
 
+---
+
 ## Prerequisite Code
 
 Create an LM client and instantiate the example agent below.
@@ -36,6 +38,8 @@ _Output:_
 ```output
 {"sentiment":"positive"}
 ```
+
+---
 
 ## Saving and Loading Agent Parameters
 
@@ -78,6 +82,8 @@ SentimentAnalyzer(
 ```{note}
 Be sure to call `new_agent.eval()` method before inferencing to set the relevant layers to evaluation mode. Failing to do this might yield inconsistent inference results.
 ```
+
+---
 
 ## Saving Checkpoints
 
@@ -123,6 +129,8 @@ Notes:
 The `.hf` extension is a naming convention inspired by the chemical symbol for [Hafnium (Hf)](https://en.wikipedia.org/wiki/Hafnium). "Afnio" is the Italian word for Hafnium.
 ```
 
+---
+
 ## Saving/Loading to a Buffer
 
 You can save to and load from an in-memory buffer — useful for unit tests, CI, IPC/network transfer, or avoiding filesystem I/O when moving checkpoints.
@@ -136,10 +144,14 @@ buf.seek(0)
 ck = afnio.load(buf)
 ```
 
+---
+
 ## Troubleshooting
 
 - Missing model clients: `load_state_dict` will raise if required model clients are not provided. Pass a matching `model_clients` mapping.
 - To resume training reliably, save and later restore the optimizer state (momentum / per-parameter buffers), any forward/backward/optimizer LM client bindings, and training counters (epoch, global step/batch).
+
+---
 
 ## Further Reading
 
