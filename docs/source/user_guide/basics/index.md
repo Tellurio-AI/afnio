@@ -33,5 +33,6 @@ our step-by-step guide: [1. Login to Afnio Backend](login).
 6. Optimization Loop <optimization_loop>
 7. Trainer <trainer>
 8. Save, Load and Use Agent <save_load_use_agent>
-9. Runs and Experiments <runs_and_experiments>
+9. Projects (Tellurio Studio) <projects_tellurio_studio>
+10. Runs and Experiments <runs_and_experiments>
 ```
