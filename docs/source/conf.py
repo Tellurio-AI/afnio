@@ -83,10 +83,11 @@ html_theme_options = {
     "navbar_center": ["navbar-nav"],
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
     "header_links_before_dropdown": 6,
-    "navbar_persistent": [],
+    "navbar_persistent": ["search-button-field"],
     "footer_start": ["copyright"],  # drop "sphinx-version"
     "footer_end": [],  # drop "theme-version"
     "use_edit_page_button": True,
+    "search_as_you_type": True,
 }
 html_context = {
     "github_user": "Tellurio-AI",

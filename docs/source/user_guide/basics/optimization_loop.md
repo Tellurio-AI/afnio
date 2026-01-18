@@ -326,8 +326,6 @@ def train_loop(dataloader, agent, loss_fn, optimizer):
         )
 ````
 
----
-
 ### Validation and Testing
 
 After each epoch, you can validate and test your agent to monitor performance:
