@@ -32,8 +32,8 @@ UI (**Projects → Create new Project**) or programmatically via
 ```{note}
 [`afnio.tellurio`](../../generated/afnio.tellurio) is the client module you use
 to interact with [Tellurio Studio](https://platform.tellurio.ai/): login, create
-or retrieve Projects, create [Runs](runs_and_experiments.md#creating-a-run),
-log metrics, and upload artifacts.
+or retrieve [Projects](#creating-and-managing-projects), create
+[Runs](runs_and_experiments.md#creating-a-run), log metrics, and upload artifacts.
 ```
 
 `te.init(...)` (see [Runs and Experiments](runs_and_experiments)) will
