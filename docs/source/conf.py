@@ -16,6 +16,10 @@ copyright = (
 afnio_version = str(afnio.__version__)
 docs_version_match = os.getenv("DOCS_VERSION", afnio_version)
 
+# Important for PyData theme version-warning logic
+release = docs_version_match
+version = docs_version_match
+
 extensions = [
     "myst_nb",
     "sphinx.ext.autodoc",
@@ -61,7 +65,6 @@ html_theme_options = {
         "image_light": html_logo,  # For light mode
         "image_dark": html_logo,  # For dark mode (can be different)
     },
-    "canonical_url": "https://docs.afnio.ai/stable/",
     "switcher": {
         "json_url": "_static/afnio-versions.json",
         "version_match": docs_version_match,
@@ -89,7 +92,6 @@ html_theme_options = {
     "footer_start": ["copyright"],  # drop "sphinx-version"
     "footer_end": [],  # drop "theme-version"
     "use_edit_page_button": True,
-    "search_as_you_type": True,
 }
 html_context = {
     "github_user": "Tellurio-AI",
