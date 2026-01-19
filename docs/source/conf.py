@@ -1,4 +1,5 @@
 import datetime
+import os
 
 # source code directory, relative to this file, for sphinx-autobuild
 # sys.path.insert(0, os.path.abspath("../.."))
@@ -13,6 +14,11 @@ copyright = (
     f"Licensed under the GNU Affero General Public License v3 (AGPLv3)"
 )
 afnio_version = str(afnio.__version__)
+docs_version_match = os.getenv("DOCS_VERSION", afnio_version)
+
+# Important for PyData theme version-warning logic
+release = docs_version_match
+version = docs_version_match
 
 extensions = [
     "myst_nb",
@@ -59,10 +65,9 @@ html_theme_options = {
         "image_light": html_logo,  # For light mode
         "image_dark": html_logo,  # For dark mode (can be different)
     },
-    "canonical_url": "https://docs.afnio.ai/docs/stable/",
     "switcher": {
-        "json_url": "_static/afnio-versions.json",  # TODO: update with deployed URL
-        "version_match": afnio_version,
+        "json_url": "_static/afnio-versions.json",
+        "version_match": docs_version_match,
     },
     "show_toc_level": 2,
     "show_version_warning_banner": True,
@@ -87,7 +92,6 @@ html_theme_options = {
     "footer_start": ["copyright"],  # drop "sphinx-version"
     "footer_end": [],  # drop "theme-version"
     "use_edit_page_button": True,
-    "search_as_you_type": True,
 }
 html_context = {
     "github_user": "Tellurio-AI",

@@ -1,0 +1,140 @@
+name: Deploy Docs to S3 + CloudFront
+
+on:
+  push:
+    branches:
+      - main # Trigger on pushes to the main branch
+    tags:
+      - "v*.*.*" # Trigger on version tags like v1.0.0
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy-docs:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write # needed for OIDC
+      contents: read
+
+    steps:
+      # Checkout the repository
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Configure AWS credentials using OIDC
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::905418286675:role/GitHubActionsDocsDeployRole
+          aws-region: eu-west-1
+
+      # Set up Python environment
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+
+      # Install documentation dependencies
+      - name: Install docs dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r docs/requirements.txt
+          # ensure your package is importable if conf.py imports afnio
+          pip install -e .
+
+      # Decide deploy target + DOCS_VERSION based on ref
+      - name: Compute deploy target
+        id: meta
+        shell: bash
+        run: |
+          REF="${GITHUB_REF}"
+
+          if [[ "$REF" == refs/tags/v* ]]; then
+            VERSION="${REF#refs/tags/v}"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+            echo "s3_prefix_version=$VERSION" >> "$GITHUB_OUTPUT"
+            echo "s3_prefix_main=" >> "$GITHUB_OUTPUT"
+            echo "DOCS_VERSION=$VERSION" >> "$GITHUB_ENV"
+          else
+            echo "mode=main" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "s3_prefix_version=" >> "$GITHUB_OUTPUT"
+            echo "s3_prefix_main=main" >> "$GITHUB_OUTPUT"
+            echo "DOCS_VERSION=main" >> "$GITHUB_ENV"
+          fi
+
+      # Check if the tag matches the version in pyproject.toml
+      - name: Check version matches tag (release only)
+        if: steps.meta.outputs.mode == 'release'
+        shell: bash
+        run: |
+          VERSION=$(python -c "import toml; print(toml.load('pyproject.toml')['project']['version'])")
+          TAG="${{ steps.meta.outputs.version }}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "Tag ($TAG) does not match pyproject.toml version ($VERSION)"
+            exit 1
+          fi
+
+      # Verify afnio-versions.json contains the tag version
+      - name: Check afnio-versions.json contains tag version (release only)
+        if: steps.meta.outputs.mode == 'release'
+        run: |
+          python - << 'PY'
+          import json, os
+          tag = os.environ["DOCS_VERSION"]
+          with open("docs/source/_static/afnio-versions.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+          versions = {str(item.get("version")) for item in data}
+          if tag not in versions:
+            raise SystemExit(f"afnio-versions.json does not contain version {tag}. Found: {sorted(versions)}")
+          print(f"OK: {tag} is present in afnio-versions.json")
+          PY
+
+      # Build the documentation
+      - name: Build docs
+        working-directory: docs
+        run: |
+          make clean html
+
+      # Deploy main -> /main/
+      - name: Sync main docs to S3
+        if: steps.meta.outputs.mode == 'main'
+        run: |
+          aws s3 sync docs/_build/html/ s3://afnio-docs-prod/main/ --delete
+
+      # Deploy release -> /<version>/ and /stable/
+      - name: Sync versioned docs to S3
+        if: steps.meta.outputs.mode == 'release'
+        run: |
+          aws s3 sync docs/_build/html/ s3://afnio-docs-prod/${{ steps.meta.outputs.s3_prefix_version }}/ --delete
+
+      # Update /stable/ to this version
+      - name: Sync stable docs to S3
+        if: steps.meta.outputs.mode == 'release'
+        run: |
+          aws s3 sync docs/_build/html/ s3://afnio-docs-prod/stable/ --delete
+
+      # Upload the global versions JSON (recommended)
+      - name: Upload versions JSON
+        run: |
+          aws s3 cp docs/source/_static/afnio-versions.json \
+            s3://afnio-docs-prod/_static/afnio-versions.json \
+            --content-type application/json \
+            --cache-control no-cache
+
+      # Invalidate CloudFront cache for /main/
+      - name: Invalidate CloudFront (main)
+        if: steps.meta.outputs.mode == 'main'
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id E271K4J0E2P6O7 \
+            --paths "/main/*" "/_static/afnio-versions.json"
+
+      # Invalidate CloudFront cache for /stable/ and /<version>/
+      - name: Invalidate CloudFront (release)
+        if: steps.meta.outputs.mode == 'release'
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id E271K4J0E2P6O7 \
+            --paths "/stable/*" "/${{ steps.meta.outputs.version }}/*" "/_static/afnio-versions.json"

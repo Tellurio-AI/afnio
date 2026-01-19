@@ -56,7 +56,7 @@ html: .ensure-deps
 # Live reload (watches docs/ and your package at ../afnio)
 livehtml: .ensure-deps
 	@echo "==> Live rebuilding docs on http://127.0.0.1:8080"
-	$(AUTOBUILD) -b html $(SPHINXOPTS) \
+	DOCS_VERSION=local $(AUTOBUILD) -b html $(SPHINXOPTS) \
 	  --host 127.0.0.1 --port 8080 \
 	  --watch ../afnio \
 	  $(SOURCEDIR) $(BUILDDIR)/html
