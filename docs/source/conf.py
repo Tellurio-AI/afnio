@@ -63,7 +63,7 @@ html_theme_options = {
     },
     "canonical_url": "https://docs.afnio.ai/stable/",
     "switcher": {
-        "json_url": "https://docs.afnio.ai/_static/afnio-versions.json",
+        "json_url": "_static/afnio-versions.json",
         "version_match": docs_version_match,
     },
     "show_toc_level": 2,
