@@ -91,6 +91,15 @@ jobs:
           print(f"OK: {tag} is present in afnio-versions.json")
           PY
 
+      # Generate API documentation stubs
+      - name: Generate API docs
+        working-directory: docs
+        run: |
+          # Ensure package is importable (if your workflow hasn't installed it yet)
+          python -m pip install -e ..
+          # Generate Sphinx rst stubs for the package into docs/source/generated
+          python -m sphinx.ext.apidoc -o source/generated ../afnio --force --separate
+
       # Build the documentation
       - name: Build docs
         working-directory: docs
