@@ -127,10 +127,24 @@ jobs:
       # Upload the global versions JSON (recommended)
       - name: Upload versions JSON
         run: |
-          aws s3 cp docs/source/_static/afnio-versions.json \
-            s3://afnio-docs-prod/_static/afnio-versions.json \
-            --content-type application/json \
-            --cache-control no-cache
+          python - <<'PY'
+          import json, shutil, tempfile, sys
+          src = "docs/source/_static/afnio-versions.json"
+          with open(src, "r", encoding="utf-8") as f:
+            data = json.load(f)
+          filtered = [v for v in data if str(v.get("version")) != "local"]
+          tf = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False, suffix=".json")
+          json.dump(filtered, tf, indent=2)
+          tf.close()
+          print("Uploading filtered versions JSON (local entries removed):", tf.name)
+          # use aws cli to upload
+          import subprocess
+          subprocess.check_call([
+            "aws", "s3", "cp", tf.name,
+            "s3://afnio-docs-prod/_static/afnio-versions.json",
+            "--content-type", "application/json", "--cache-control", "no-cache"
+          ])
+          PY
 
       # Invalidate CloudFront cache for /main/
       - name: Invalidate CloudFront (main)
