@@ -50,6 +50,7 @@ assert v >= (3,12), f"Docs venv must be 3.12+, got {v}"' || { \
 # Build once (fast local: no notebook execution by default)
 html: .ensure-deps
 	@echo "==> Building HTML docs to $(BUILDDIR)/html"
+	# Build the docs
 	$(SPHINXBUILD) -b html $(SPHINXOPTS) $(SOURCEDIR) $(BUILDDIR)/html
 	@echo "Open: file://$(abspath $(BUILDDIR))/html/index.html"
 

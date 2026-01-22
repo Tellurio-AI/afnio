@@ -34,6 +34,7 @@ extensions = [
 
 # API autogen
 autosummary_generate = True
+autosummary_generate_overwrite = True
 autodoc_default_options = {
     "members": True,
     "undoc-members": False,
