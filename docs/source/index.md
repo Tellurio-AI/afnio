@@ -16,7 +16,13 @@ quickstart/facility_support_sentiment
 
 ```{toctree}
 :maxdepth: 2
+:class: afnio-overview-toctree
 
 user_guide/index
+```
+
+```{toctree}
+:maxdepth: 3
+
 afnio-api/index
 ```

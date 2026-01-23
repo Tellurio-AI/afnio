@@ -93,6 +93,7 @@ html_theme_options = {
     "footer_start": ["copyright"],  # drop "sphinx-version"
     "footer_end": [],  # drop "theme-version"
     "use_edit_page_button": True,
+    "show_nav_level": 2,
 }
 html_context = {
     "github_user": "Tellurio-AI",
