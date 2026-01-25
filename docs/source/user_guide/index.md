@@ -10,8 +10,8 @@ and deploy AI systems effectively.
 :maxdepth: 1
 :caption: Introduction
 
-../install-afnio/index
-../quickstart/facility_support_sentiment
+install-afnio/index
+quickstart/facility_support_sentiment
 basics/index
 ```
 
