@@ -109,7 +109,7 @@ Run these from `docs/`:
 
 - `make convert-notebooks`
   - Convert Jupyter notebooks found in `source/` into HTML/Markdown and place the 
-    results under `site/`. This calls `docs/source/utils/convert_notebooks.py`.
+    results under `site/`. This calls `docs/utils/convert_notebooks.py`.
 
 - `make clean`
   - Remove `.notebook-backup` and the `site/` output directory.
