@@ -1,0 +1,4 @@
+/* Prevent selecting doctest prompts (>>> / ...) */
+.highlight .gp {
+  user-select: none;
+}
