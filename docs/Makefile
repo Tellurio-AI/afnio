@@ -50,7 +50,7 @@ assert v >= (3,12), f"Docs venv must be 3.12+, got {v}"' || { \
 convert-notebooks: .ensure-site-dir
 	@echo "==> Converting Jupyter notebooks to Markdown"
 	@. $(DOCS_VENV_DIR)/bin/activate && \
-	$(PY) $(DOCS_DIR)/utils/convert_notebooks.py --docs-dir $(DOCS_DIR) --output-dir $(SITE_DIR)
+	$(PY) utils/convert_notebooks.py --docs-dir $(DOCS_DIR) --output-dir $(SITE_DIR)
 
 # serve with live reload
 serve: .ensure-deps
