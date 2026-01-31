@@ -1,0 +1,4 @@
+/* Prevent selecting doctest prompts (>>> / ...) and output */
+.highlight .gp, .highlight .go {
+  user-select: none;
+}

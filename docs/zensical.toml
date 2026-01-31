@@ -7,7 +7,7 @@ copyright = "&copy; Copyright 2026, Tellurio Inc. and Afnio contributors. Licens
 docs_dir = "source"
 site_dir = "site"
 dev_addr = "localhost:8000"
-extra_css = ["stylesheets/extra.css"]
+extra_css = ["stylesheets/code_select.css"]
 extra_javascript = ["javascripts/copy-doctest.js"]
 nav = [
   { "User Guide" = [
@@ -47,6 +47,11 @@ nav = [
     { "afnio.utils" = "api_reference/afnio.utils.md" },
   ] },
 ]
+
+# Enable admonitions and pymdownx extensions
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.superfences]
 
 # Palette toggle for automatic mode
 [[project.theme.palette]]
