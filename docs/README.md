@@ -25,19 +25,23 @@ make serve-inject-html  # live reload at http://127.0.0.1:8000 with Notebooks co
 Open `site/index.html` in your browser (or use the `livehtml` URL).
 
 > [!IMPORTANT]
-> Use `make serve-inject-html` rather than `make serve` to be able to convert Jupyter Notebooks into HTML. [Zensical does not yet support `mkdocs-jupyter` plugin](https://github.com/zensical/zensical/issues/52).
+> Use `make serve-inject-html` rather than `make serve` to be able to convert Jupyter 
+> Notebooks into HTML. [Zensical does not yet support `mkdocs-jupyter` plugin](https://github.com/zensical/zensical/issues/52).
 
 ---
 
 ## Why a second Python virtual environment?
 
-Our main development/runtime environment may be on Python **3.9** (or another version), but the modern docs stack—especially **zensical** (live reload) and friends—requires **Python ≥ 3.10**. Mixing them in a single venv leads to dependency and errors.
+Our main development/runtime environment may be on Python **3.9** (or another version), 
+but the modern docs stack—especially **zensical** (live reload) and friends—requires 
+**Python ≥ 3.10**. Mixing them in a single venv leads to dependency and errors.
 
 To keep the experience reliable and simple:
 
 - The **project venv** (e.g., `.venv`) stays on your app’s Python (e.g., 3.9).
 - The **docs venv** lives in `docs/.venv-docs` and uses **Python 3.12**.
-- The `Makefile` auto-creates and verifies the docs venv so you don’t have to manage it manually.
+- The `Makefile` auto-creates and verifies the docs venv so you don’t have 
+  to manage it manually.
 
 This separation avoids conflicts and makes builds reproducible.
 
@@ -67,9 +71,12 @@ Install Python **3.12** on your machine.
   ```
 
 > [!NOTE]
-> You do **not** need extra tools like direnv/pyenv. The `Makefile` handles the docs venv.
+> You do **not** need extra tools like direnv/pyenv.
+> The `Makefile` handles the docs venv.
 
-Additionally, the live notebook re-inject watcher used by `make serve-inject-html` requires `inotifywait` (provided by the `inotify-tools` package) on Linux. Install it with:
+Additionally, the live notebook re-inject watcher used by `make serve-inject-html` 
+requires `inotifywait` (provided by the `inotify-tools` package) on Linux. 
+Install it with:
 
 - **Ubuntu/Debian**
 
@@ -118,7 +125,8 @@ Run these from `docs/`:
 
 ## Dependencies
 
-We pin the docs toolchain in `requirements-docs.txt`. The Makefile installs **only** from this file. Example pins:
+We pin the docs toolchain in `requirements-docs.txt`. The Makefile installs **only** 
+from this file. Example pins:
 
 ```
 zensical>=0.0.19,<1.0.0
@@ -139,12 +147,15 @@ make pip-freeze > requirements-docs.txt
 
 ## Speed tips
 
-- Use `make serve` or `make serve-inject-html` while writing docs; it rebuilds on save and refreshes the browser.
+- Use `make serve` or `make serve-inject-html` while writing docs; it rebuilds on save 
+  and refreshes the browser.
 
 ---
 
 ## Troubleshooting
 
 - **“python3.12 not found”** → Install Python 3.12 (see prerequisites) and rerun.
-- **Live reload ASGI crash** → Ensure you’re using the docs venv via `make serve` or `make serve-inject-html` from `docs/`.
-- **Weird dependency issues** → `make nuke && make build` to fully reset the docs environment.
+- **Live reload ASGI crash** → Ensure you’re using the docs venv via `make serve` 
+  or `make serve-inject-html` from `docs/`.
+- **Weird dependency issues** → `make nuke && make build` to fully reset 
+  the docs environment.

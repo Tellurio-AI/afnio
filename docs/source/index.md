@@ -12,15 +12,5 @@ and hyperparameter optimizers, and a rich toolchain for preparing and managing d
 for optimization. Effortlessly build, optimize, and deploy AI agents for tasks such as
 classification, information retrieval, question answering, and tool calling.
 
-```{toctree}
-:maxdepth: 2
-:class: afnio-overview-toctree
 
-user_guide/index
-```
-
-```{toctree}
-:maxdepth: 3
-
-afnio-api/index
-```
+<!-- TODO: Add quickstart here -->
