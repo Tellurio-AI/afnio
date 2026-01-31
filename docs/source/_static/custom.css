@@ -1,4 +1,0 @@
-/* Limit bottom margin of the toctree UL for the index page */
-html .afnio-overview-toctree > ul {
-  margin-bottom: 0;
-}

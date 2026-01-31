@@ -1,9 +1,9 @@
-# Afnio Main Components
+# Core Concepts
 
 Afnio is a flexible and powerful library for building, training, and optimizing LM‑driven
 agents and end‑to‑end workflows. This page summarizes the core concepts of the framework.
 
-## Core concepts
+## Afnio Main Components
 
 - **Variable** — a first‑class, tunable object that holds prompt fragments, numeric
   hyperparameters, or small structured inputs used to fill prompt templates. Variables

@@ -1,10 +1,16 @@
+---
+icon: lucide/layers
+---
+
 # Afnio
 
-Afnio is a framework for automatic prompt and hyperparameter optimization, particularly
-designed for complex AI systems where Language Models (LMs) are employed multiple times
-in workflows, such as in LM pipelines and agent-driven architectures. Effortlessly build
-and optimize AI agents and end-to-end workflows for classification, information
-retrieval, question-answering, etc.
+Afnio is a flexible and efficient framework for building and automatically optimizing
+AI agents and end-to-end workflows. It is particularly designed for complex AI systems
+where Language Models (LMs) are invoked multiple times, such as LM pipelines and
+agent-driven architectures. Afnio provides dynamic computation graphs, powerful prompt
+and hyperparameter optimizers, and a rich toolchain for preparing and managing data
+for optimization. Effortlessly build, optimize, and deploy AI agents for tasks such as
+classification, information retrieval, question answering, and tool calling.
 
 ```{toctree}
 :maxdepth: 2

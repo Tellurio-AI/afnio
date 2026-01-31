@@ -1,29 +1,37 @@
+<!-- TODO: document Zensical -->
+
 # Afnio Documentation
 
-This folder contains the Sphinx project for the **Afnio** docs.
+This folder contains the Zensical project for the **Afnio** docs.
 
 ---
 
 ## Quick start
 
-> Requires **Python ≥ 3.11** for the docs toolchain.
+> [!IMPORTANT]
+> Requires **Python ≥ 3.12** for the docs toolchain.
 
 From the repo root:
 
 ```bash
 cd docs
-make html        # build once → docs/_build/html
+make build  # build once → docs/site
 # or
-make livehtml    # live reload at http://127.0.0.1:8000
+make serve  # live reload at http://127.0.0.1:8000
+# or
+make serve-inject-html  # live reload at http://127.0.0.1:8000 with Notebooks conversion
 ```
 
-Open `_build/html/index.html` in your browser (or use the `livehtml` URL).
+Open `site/index.html` in your browser (or use the `livehtml` URL).
+
+> [!IMPORTANT]
+> Use `make serve-inject-html` rather than `make serve` to be able to convert Jupyter Notebooks into HTML. [Zensical does not yet support `mkdocs-jupyter` plugin](https://github.com/zensical/zensical/issues/52).
 
 ---
 
 ## Why a second Python virtual environment?
 
-Our main development/runtime environment may be on Python **3.9** (or another version), but the modern docs stack—especially **sphinx-autobuild** (live reload) and friends—requires **Python ≥ 3.11**. Mixing them in a single venv leads to dependency and asyncio loop errors (e.g., _“Future attached to a different loop”_).
+Our main development/runtime environment may be on Python **3.9** (or another version), but the modern docs stack—especially **zensical** (live reload) and friends—requires **Python ≥ 3.10**. Mixing them in a single venv leads to dependency and errors.
 
 To keep the experience reliable and simple:
 
@@ -58,7 +66,16 @@ Install Python **3.12** on your machine.
   py -3.12 -m venv .venv-docs
   ```
 
+> [!NOTE]
 > You do **not** need extra tools like direnv/pyenv. The `Makefile` handles the docs venv.
+
+Additionally, the live notebook re-inject watcher used by `make serve-inject-html` requires `inotifywait` (provided by the `inotify-tools` package) on Linux. Install it with:
+
+- **Ubuntu/Debian**
+
+  ```bash
+  sudo apt-get install -y inotify-tools
+  ```
 
 ---
 
@@ -66,32 +83,37 @@ Install Python **3.12** on your machine.
 
 Run these from `docs/`:
 
-- `make html`
+- `make build`
+  - Builds the site into the `site/`
+  - Ensures the docs virtualenv (`.venv-docs`) using Python 3.12 is present
+  - Installs `requirements.txt`
+  - Runs zensical build to generate the static site
+  - Runs `make convert-notebooks` to convert notebooks into HTML pages
 
-  - Builds the site into `_build/html`.
-  - Ensures `python3.12` is present (`check-py312`).
-  - Creates/repairs `docs/.venv-docs` as 3.11+ (`.ensure-venv`).
-  - Installs deps from `docs/requirements.txt` (`.ensure-deps`).
-  - Runs `sphinx-build`.
+- `make serve`
+  - Live rebuild with auto-refresh at `http://127.0.0.1:8000`
+  - Whatches both `docs/source/` and `afnio/`
 
-- `make livehtml`
+- `make serve-inject-html`
+  - Builds the site
+  - Backs up generated notebook HTML
+  - Serves with a watcher that re-injects converted notebook HTML into `site/` 
+    on changes — useful when converting notebooks to HTML
 
-  - Live rebuild with auto-refresh at `http://127.0.0.1:8000`.
-  - Watches both `docs/` and `../afnio`.
-  - Defaults to fast builds (notebook execution off via `nb_execution_mode=off`).
+- `make convert-notebooks`
+  - Convert Jupyter notebooks found in `source/` into HTML/Markdown and place the 
+    results under `site/`. This calls `docs/source/utils/convert_notebooks.py`.
 
 - `make clean`
-
-  - Removes `_build/` only.
+  - Remove `.notebook-backup` and the `site/` output directory.
 
 - `make nuke`
-
-  - Removes `_build/` **and** the docs venv `docs/.venv-docs`. Use when dependencies get messy; the next `make html` recreates everything.
+  - Remove both the docs venv (`.venv-docs`) and the `site/` output directory. 
+    Use when dependencies get messy; the next `make build` recreates everything.
 
 - `make pip-freeze`
-
-  - Prints the exact package versions installed in the docs venv (useful for updating pins).
-
+  - Print the package pins from the docs venv (`.venv-docs`)
+    to help update `requirements.txt`.
 ---
 
 ## Dependencies
@@ -99,14 +121,11 @@ Run these from `docs/`:
 We pin the docs toolchain in `requirements-docs.txt`. The Makefile installs **only** from this file. Example pins:
 
 ```
-sphinx==7.4.7
-pydata-sphinx-theme==0.16.1
-myst-parser==3.0.1
-myst-nb==1.1.1
-sphinx-autodoc-typehints==2.5.0
-sphinx-copybutton==0.5.2
-sphinx-design==0.6.1
-sphinx-autobuild==2024.10.3
+zensical>=0.0.19,<1.0.0
+nbformat>=5.10.4,<6.0.0
+beautifulsoup4>=4.14.3,<5.0.0
+click>=8.3.1,<9.0.0
+mkdocstrings-python>=2.0.1,<3.0.0
 ```
 
 To refresh pins from the current venv:
@@ -118,30 +137,14 @@ make pip-freeze > requirements-docs.txt
 
 ---
 
-## Importing Afnio during builds
-
-If autodoc needs to import Afnio:
-
-- Option A (recommended): install Afnio **editable** into the docs venv
-
-  ```bash
-  # from repo root
-  docs/.venv-docs/bin/pip install -e .
-  ```
-
-- Option B: ensure `conf.py` adds the repo root to `sys.path` (already configured in our template).
-
----
-
 ## Speed tips
 
-- Keep `nb_execution_mode="off"` (Makefile passes this for local builds). Enable execution only in CI if needed.
-- Use `make livehtml` while writing docs; it rebuilds on save and refreshes the browser.
+- Use `make serve` or `make serve-inject-html` while writing docs; it rebuilds on save and refreshes the browser.
 
 ---
 
 ## Troubleshooting
 
 - **“python3.12 not found”** → Install Python 3.12 (see prerequisites) and rerun.
-- **Live reload ASGI crash** → Ensure you’re using the docs venv via `make livehtml` from `docs/`.
-- **Weird dependency issues** → `make nuke && make html` to fully reset the docs environment.
+- **Live reload ASGI crash** → Ensure you’re using the docs venv via `make serve` or `make serve-inject-html` from `docs/`.
+- **Weird dependency issues** → `make nuke && make build` to fully reset the docs environment.

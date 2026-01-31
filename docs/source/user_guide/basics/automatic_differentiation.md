@@ -88,7 +88,7 @@ score, explanation = F.exact_match_evaluator(response, ground_truth)
 
 This code defines the following **computational graph**:
 
-![Computational Graph](../../_static/img/computational_graph.svg)
+![Computational Graph](../../assets/images/computational_graph.svg)
 
 In this agent, `system_prompt` and `user_prompt` are parameters that should be optimized. To enable gradient-based optimization, we need to compute the gradients of the loss function with respect to these variables. This is accomplished by setting the `requires_grad` property on each variable.
 

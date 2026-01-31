@@ -1,0 +1,3 @@
+# `afnio.tellurio`
+
+::: afnio.tellurio

@@ -1,0 +1,3 @@
+# `afnio.serialization`
+
+::: afnio.serialization

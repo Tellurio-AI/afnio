@@ -1,0 +1,3 @@
+# `afnio.trainer`
+
+::: afnio.trainer

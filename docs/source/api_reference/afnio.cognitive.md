@@ -1,0 +1,3 @@
+# `afnio.cognitive`
+
+::: afnio.cognitive
