@@ -52,6 +52,11 @@ convert-notebooks: .ensure-site-dir
 	@. $(DOCS_VENV_DIR)/bin/activate && \
 	$(PY) utils/convert_notebooks.py --docs-dir $(DOCS_DIR) --output-dir $(SITE_DIR)
 
+gen-ref-pages: .ensure-deps
+	@echo "==> Generating API reference pages"
+	@. $(DOCS_VENV_DIR)/bin/activate && \
+	$(PY) utils/gen_ref_pages.py
+
 # serve with live reload
 serve: .ensure-deps
 	@echo "==> Serving Zensical at http://127.0.0.1:$(ZENSICAL_PORT)"
@@ -67,11 +72,13 @@ build: .ensure-deps
 clean:
 	@echo "==> Cleaning Zensical build output"
 	rm -rf .notebook-backup
+	rm -rf $(DOCS_DIR)/api
 	rm -rf $(SITE_DIR)
 
 nuke:
 	@echo "==> Removing venv and build output"
-	rm -rf $(DOCS_VENV_DIR) $(SITE_DIR)
+	@$(MAKE) clean
+	rm -rf $(DOCS_VENV_DIR)
 
 pip-freeze: ensure-venv
 	@$(PIP) freeze
