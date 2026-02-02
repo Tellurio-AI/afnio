@@ -10,25 +10,25 @@ dev_addr = "localhost:8000"
 extra_css = ["stylesheets/code_select.css"]
 extra_javascript = ["javascripts/copy-doctest.js"]
 nav = [
-  { "User Guide" = [
-    { "Afnio" = "index.md" },
-    { "Install" = "user_guide/install.md" },
-    { "QuickStart" = "user_guide/quickstart_tutorial.html" },
+  { "Developer Guide" = [
+    { "Intro to Afnio" = "intro.md" },
+    { "Install" = "install.md" },
+    { "QuickStart" = "quickstart_tutorial.html" },
     { "Learn the Basics" = [
-      { "Overview" = "user_guide/basics/index.md" },
-      { "Quickstart" = "user_guide/basics/quickstart.md" },
-      { "Login to Afnio Backend" = "user_guide/basics/login.md" },
-      { "Variables" = "user_guide/basics/variables.md" },
-      { "Datasets and DataLoaders" = "user_guide/basics/datasets_and_dataloaders.md" },
-      { "Build the Agent or Workflow" = "user_guide/basics/build_agent_workflow.md" },
-      { "Automatic Differentiation" = "user_guide/basics/automatic_differentiation.md" },
-      { "Optimization Loop" = "user_guide/basics/optimization_loop.md" },
-      { "Trainer" = "user_guide/basics/trainer.md" },
-      { "Save, Load and Use Agent" = "user_guide/basics/save_load_use_agent.md" },
-      { "Projects (Tellurio Studio)" = "user_guide/basics/projects_tellurio_studio.md" },
-      { "Runs and Experiments" = "user_guide/basics/runs_and_experiments.md" },
+      { "Overview" = "basics/index.md" },
+      { "Quickstart" = "basics/quickstart.md" },
+      { "Login to Afnio Backend" = "basics/login.md" },
+      { "Variables" = "basics/variables.md" },
+      { "Datasets and DataLoaders" = "basics/datasets_and_dataloaders.md" },
+      { "Build the Agent or Workflow" = "basics/build_agent_workflow.md" },
+      { "Automatic Differentiation" = "basics/automatic_differentiation.md" },
+      { "Optimization Loop" = "basics/optimization_loop.md" },
+      { "Trainer" = "basics/trainer.md" },
+      { "Save, Load and Use Agent" = "basics/save_load_use_agent.md" },
+      { "Projects (Tellurio Studio)" = "basics/projects_tellurio_studio.md" },
+      { "Runs and Experiments" = "basics/runs_and_experiments.md" },
     ] },
-    { "Core Concepts" = "user_guide/core_concepts.md" },
+    { "Core Concepts" = "core_concepts.md" },
     { "Tutorials" = [
       { "Tune Classifier" = "tutorials/facility_support_sentiment.html" },
       { "Align LM" = "tutorials/quickstart_tutorial.html" },
@@ -50,9 +50,11 @@ logo = "assets/images/afnio-logo-1024x1024.png"
 favicon = "assets/images/afnio-icon-1024x1024.png"
 features = [
   "content.code.copy",
+  "navigation.tracking",
   "navigation.tabs",
-  "navigation.indexes",
   # "navigation.sections",
+  "navigation.indexes",
+  "navigation.top",
   "navigation.footer",
 ]
 

@@ -1,12 +1,34 @@
 # Datasets and DataLoaders
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
-```
-
-Code for processing data samples can quickly become complex and difficult to maintain. For better readability and modularity, it's best to keep your dataset code decoupled from your agent training code. Afnio provides two data primitives, `afnio.utils.data.Dataset` and `afnio.utils.data.DataLoader`, which allow you to use pre-loaded datasets as well as your own data. `Dataset` stores the samples and their corresponding labels, while `DataLoader` wraps an iterable around the `Dataset` to enable easy access, batching and shuffling of samples. These tools help you organize, preprocess, and batch your data for agent workflows, evaluation, and optimization.
+Code for processing data samples can quickly become complex and difficult to maintain.
+For better readability and modularity, it's best to keep your dataset code decoupled
+from your agent training code. Afnio provides two data primitives,`afnio.utils.data.Dataset`
+and `afnio.utils.data.DataLoader`, which allow you to use pre-loaded datasets as well
+as your own data. `Dataset` stores the samples and their corresponding labels, while
+`DataLoader` wraps an iterable around the `Dataset` to enable easy access, batching
+and shuffling of samples. These tools help you organize, preprocess, and batch your
+data for agent workflows, evaluation, and optimization.
 
 Afnio also includes several pre-loaded datasets (such as TREC), which subclass `afnio.utils.data.Dataset` and provide dataset-specific functionality. These built-in datasets are useful for prototyping and benchmarking your agents. Explore the available datasets here: [afnio.utils.datasets](../../generated/afnio.utils.datasets).
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See 
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 

@@ -12,5 +12,4 @@ and hyperparameter optimizers, and a rich toolchain for preparing and managing d
 for optimization. Effortlessly build, optimize, and deploy AI agents for tasks such as
 classification, information retrieval, question answering, and tool calling.
 
-
 <!-- TODO: Add quickstart here -->
