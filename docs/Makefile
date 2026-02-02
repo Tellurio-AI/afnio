@@ -71,7 +71,9 @@ build: .ensure-deps
 
 clean:
 	@echo "==> Cleaning Zensical build output"
+	rm -rf nav.generated.toml
 	rm -rf .notebook-backup
+	rm -rf .cache
 	rm -rf $(DOCS_DIR)/api
 	rm -rf $(SITE_DIR)
 

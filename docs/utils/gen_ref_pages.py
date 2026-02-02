@@ -1,10 +1,10 @@
 """Generate code reference pages for Zensical (no mkdocs-gen-files).
 
 Writes generated Markdown pages to:
-  source/api/...
+  docs/source/api/...
 
 Also generates a TOML nav snippet (for Zensical) at:
-  source/api/nav.generated.toml
+  docs/nav.generated.toml
 """
 
 from __future__ import annotations
@@ -18,9 +18,10 @@ PKG_NAME = "afnio"
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = REPO_ROOT / PKG_NAME
 
-DOCS_DIR = Path("source")
-OUT_ROOT = DOCS_DIR / "api"  # where generated pages go
-NAV_TOML_PATH = OUT_ROOT / "nav.generated.toml"
+DOCS_DIR = REPO_ROOT / "docs"
+DOCS_SRC_DIR = DOCS_DIR / "source"
+OUT_ROOT = DOCS_SRC_DIR / "api"  # where generated pages go
+NAV_TOML_PATH = DOCS_DIR / "nav.generated.toml"
 
 
 Node = dict[str, Any]
@@ -187,7 +188,7 @@ def main() -> None:
             encoding="utf-8",
         )
 
-        print(f"Generated {full_doc_path.relative_to(DOCS_DIR)}")
+        print(f"Generated {full_doc_path.relative_to(DOCS_SRC_DIR)}")
 
     NAV_TOML_PATH.write_text(nav.dumps_toml(), encoding="utf-8")
     print(f"Generated {NAV_TOML_PATH.relative_to(DOCS_DIR)}")

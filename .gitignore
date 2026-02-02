@@ -185,3 +185,4 @@ docs/site/
 docs/.cache/
 docs/.notebook-backup/
 docs/source/api/
+docs/nav.generated.toml
