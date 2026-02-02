@@ -8,7 +8,7 @@ ZENSICAL        := $(DOCS_VENV_DIR)/bin/zensical
 DOCS_REQ        := requirements.txt
 ZENSICAL_PORT   := 8000
 DOCS_DIR        := src
-SITE_DIR        := site	
+SITE_DIR        := site
 
 .PHONY: serve serve-all build clean nuke pip-freeze check-py312 \
 				convert-notebooks gen-ref-pages gen-merged-tomls
