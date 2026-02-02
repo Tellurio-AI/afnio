@@ -1,3 +1,0 @@
-# `afnio.autodiff`
-
-::: afnio.autodiff

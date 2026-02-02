@@ -186,3 +186,4 @@ docs/.cache/
 docs/.notebook-backup/
 docs/source/api/
 docs/nav.generated.toml
+docs/zensical.generated.toml

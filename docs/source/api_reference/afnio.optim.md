@@ -1,3 +1,0 @@
-# `afnio.optim`
-
-::: afnio.optim

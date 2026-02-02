@@ -47,31 +47,40 @@ assert v >= (3,12), f"Docs venv must be 3.12+, got {v}"' || { \
 	@echo "==> Installing afnio and its dependencies in docs venv"
 	@$(PIP) install -e ..
 
+# Convert Jupyter notebooks to Markdown for Zensical
 convert-notebooks: .ensure-site-dir
 	@echo "==> Converting Jupyter notebooks to Markdown"
 	@. $(DOCS_VENV_DIR)/bin/activate && \
 	$(PY) utils/convert_notebooks.py --docs-dir $(DOCS_DIR) --output-dir $(SITE_DIR)
 
+# Generate stubs for API reference pages
 gen-ref-pages: .ensure-deps
 	@echo "==> Generating API reference pages"
 	@. $(DOCS_VENV_DIR)/bin/activate && \
 	$(PY) utils/gen_ref_pages.py
 
+# Generate Zensical tomls with merged nav
+gen-merged-tomls: gen-ref-pages .ensure-deps
+	@echo "==> Generating Zensical toml with merged nav"
+	@. $(DOCS_VENV_DIR)/bin/activate && \
+	$(PY) utils/merge_nav_into_zensical.py
+
 # serve with live reload
-serve: .ensure-deps
+serve: gen-merged-tomls .ensure-deps
 	@echo "==> Serving Zensical at http://127.0.0.1:$(ZENSICAL_PORT)"
 	@. $(DOCS_VENV_DIR)/bin/activate && \
-	$(ZENSICAL) serve -f zensical.toml --dev-addr 127.0.0.1:$(ZENSICAL_PORT)
+	$(ZENSICAL) serve -f zensical.generated.toml --dev-addr 127.0.0.1:$(ZENSICAL_PORT)
 
 # build static site
-build: .ensure-deps
+build: gen-merged-tomls .ensure-deps
 	@echo "==> Building Zensical site -> $(SITE_DIR)"
-	@. $(DOCS_VENV_DIR)/bin/activate && $(ZENSICAL) build -f zensical.toml -c
+	@. $(DOCS_VENV_DIR)/bin/activate && $(ZENSICAL) build -f zensical.generated.toml -c
 	@$(MAKE) convert-notebooks
 
 clean:
 	@echo "==> Cleaning Zensical build output"
 	rm -rf nav.generated.toml
+	rm -rf zensical.generated.toml
 	rm -rf .notebook-backup
 	rm -rf .cache
 	rm -rf $(DOCS_DIR)/api
@@ -113,7 +122,7 @@ serve-inject-html: .ensure-deps
 	\
 	# Start Zensical server (foreground)
 	@. $(DOCS_VENV_DIR)/bin/activate && \
-	$(ZENSICAL) serve -f zensical.toml --dev-addr 127.0.0.1:$(ZENSICAL_PORT)
+	$(ZENSICAL) serve -f zensical.generated.toml --dev-addr 127.0.0.1:$(ZENSICAL_PORT)
 
 # NOTE: This target is necessary till Zensical supports notebook HTML injection natively
 #				https://github.com/zensical/backlog/issues/9

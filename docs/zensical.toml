@@ -35,16 +35,7 @@ nav = [
     ] },
   ] },
   { "API Reference" = [
-    { "afnio" = "api_reference/afnio.md" },
-    { "afnio.autodiff" = "api_reference/afnio.autodiff.md" },
-    { "afnio.cognitive" = "api_reference/afnio.cognitive.md" },
-    { "afnio.logging_config" = "api_reference/afnio.logging_config.md" },
-    { "afnio.models" = "api_reference/afnio.models.md" },
-    { "afnio.optim" = "api_reference/afnio.optim.md" },
-    { "afnio.serialization" = "api_reference/afnio.serialization.md" },
-    { "afnio.tellurio" = "api_reference/afnio.tellurio.md" },
-    { "afnio.trainer" = "api_reference/afnio.trainer.md" },
-    { "afnio.utils" = "api_reference/afnio.utils.md" },
+    { "afnio" = "api/afnio/index.md" },
   ] },
 ]
 
@@ -52,6 +43,18 @@ nav = [
 [project.markdown_extensions.admonition]
 [project.markdown_extensions.pymdownx.details]
 [project.markdown_extensions.pymdownx.superfences]
+
+[project.theme]
+language = "en"
+logo = "assets/images/afnio-logo-1024x1024.png"
+favicon = "assets/images/afnio-icon-1024x1024.png"
+features = [
+  "content.code.copy",
+  "navigation.tabs",
+  "navigation.indexes",
+  # "navigation.sections",
+  "navigation.footer",
+]
 
 # Palette toggle for automatic mode
 [[project.theme.palette]]
@@ -72,18 +75,6 @@ media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
-
-[project.theme]
-language = "en"
-logo = "assets/images/afnio-logo-1024x1024.png"
-favicon = "assets/images/afnio-icon-1024x1024.png"
-features = [
-  "content.code.copy",
-  "navigation.tabs",
-  # "navigation.indexes",
-  # "navigation.sections",
-  "navigation.footer",
-]
 
 [project.plugins.mkdocstrings.handlers.python]
 inventories = ["https://docs.python.org/3/objects.inv"]
