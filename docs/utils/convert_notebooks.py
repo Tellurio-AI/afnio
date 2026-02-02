@@ -31,7 +31,7 @@ OCTICON_SVGS = {
     "--docs-dir",
     type=click.Path(exists=True, path_type=Path),
     default=Path("docs"),
-    help="Path to the docs directory (source)",
+    help="Path to the docs directory (src)",
 )
 @click.option(
     "--output-dir",

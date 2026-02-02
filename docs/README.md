@@ -99,7 +99,7 @@ Run all commands from the `docs/` directory.
   configuration, and converted notebooks) and serve the site with live reload, including
   automatic re-injection of notebook HTML on rebuilds. This is the recommended target
   during active documentation development.
-- `make convert-notebooks`: Convert Jupyter notebooks under `source/` into Markdown/HTML
+- `make convert-notebooks`: Convert Jupyter notebooks under `src/` into Markdown/HTML
   artifacts placed in the `site/` directory.
 - `make gen-ref-pages`: Generate stub pages for the API reference from the Afnio codebase.
 - `make gen-merged-tomls`: Generate the final `zensical.generated.toml` by merging the

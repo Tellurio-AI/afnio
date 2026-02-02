@@ -1,7 +1,7 @@
 """Generate code reference pages for Zensical (no mkdocs-gen-files).
 
 Writes generated Markdown pages to:
-  docs/source/api/...
+  docs/src/api/...
 
 Also generates a TOML nav snippet (for Zensical) at:
   docs/nav.generated.toml
@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SRC = REPO_ROOT / PKG_NAME
 
 DOCS_DIR = REPO_ROOT / "docs"
-DOCS_SRC_DIR = DOCS_DIR / "source"
+DOCS_SRC_DIR = DOCS_DIR / "src"
 OUT_ROOT = DOCS_SRC_DIR / "api"  # where generated pages go
 NAV_TOML_PATH = DOCS_DIR / "nav.generated.toml"
 

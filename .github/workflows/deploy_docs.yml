@@ -83,7 +83,7 @@ jobs:
           python - << 'PY'
           import json, os
           tag = os.environ["DOCS_VERSION"]
-          with open("docs/source/_static/afnio-versions.json", "r", encoding="utf-8") as f:
+          with open("docs/src/_static/afnio-versions.json", "r", encoding="utf-8") as f:
             data = json.load(f)
           versions = {str(item.get("version")) for item in data}
           if tag not in versions:
@@ -120,7 +120,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, shutil, tempfile, sys
-          src = "docs/source/_static/afnio-versions.json"
+          src = "docs/src/_static/afnio-versions.json"
           with open(src, "r", encoding="utf-8") as f:
             data = json.load(f)
           filtered = [v for v in data if str(v.get("version")) != "local"]
