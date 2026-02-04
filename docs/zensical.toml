@@ -9,6 +9,12 @@ site_author = "Tellurio Inc."
 copyright = "&copy; Copyright 2026, Tellurio Inc. and Afnio contributors. Licensed under the GNU Affero General Public License v3 (AGPLv3). "
 
 # ----------------------------------------------------------------------
+# Repository
+# ----------------------------------------------------------------------
+repo_url = "https://github.com/Tellurio-AI/afnio"
+repo_name = "Tellurio-AI/afnio"
+
+# ----------------------------------------------------------------------
 # Build & dev settings
 # ----------------------------------------------------------------------
 docs_dir = "src"
@@ -18,8 +24,8 @@ dev_addr = "localhost:8000"
 # ----------------------------------------------------------------------
 # Extra assets
 # ----------------------------------------------------------------------
-extra_css = ["stylesheets/code_select.css"]
-extra_javascript = ["javascripts/copy-doctest.js"]
+extra_css = ["overrides/stylesheets/code_select.css"]
+extra_javascript = ["overrides/javascripts/copy-doctest.js"]
 
 # ----------------------------------------------------------------------
 # Navigation
@@ -65,9 +71,10 @@ nav = [
 # Theme
 # ----------------------------------------------------------------------
 [project.theme]
+custom_dir = "src/overrides"
 language = "en"
-logo = "assets/images/afnio-logo-1024x1024.png"
-favicon = "assets/images/afnio-icon-1024x1024.png"
+logo = "overrides/assets/images/afnio-logo-1024x1024.png"
+favicon = "overrides/assets/images/afnio-icon-1024x1024.png"
 features = [
   "content.code.copy",
   "navigation.tracking",
