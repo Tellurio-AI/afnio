@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Callable, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence, Union
 
 from afnio.logging_config import configure_logging
 from afnio.tellurio._client_manager import get_default_clients
@@ -36,39 +36,59 @@ class Variable:
     A class to represent generic data, such as textual inputs, outputs, or numeric data.
 
     Attributes:
-        data (str | int | float | List[Union[str, int, float]]): The raw data, which can
-            be a single string or numeric value or a list of single string or numeric
-            values.
-        requires_grad (bool): Whether to track operations for automatic differentiation.
-        role (str): A specific description of the role of the variable in the model.
-        grad (Optional[float]): Stores the gradient of the variable, if `requires_grad`
-            is set to True and backpropagation has been performed.
+        data: The raw data, which can be a scalar string or number, or a sequence of
+            such scalars.
+        role: A specific description of the role of the variable in the agent that
+            provides context to the optimizer.
+        requires_grad: Whether to track operations for automatic differentiation and
+            compute gradients.
+        grad: Stores the gradient of the variable, if `requires_grad` is set to `True`
+            and backpropagation has been performed.
     """
 
-    # Using forward references for `Variable` and `Node` defined later
+    # NOTE: Using forward references for `Variable` and `Node` in type hints below to
+    #       avoid runtime circular imports
+
+    _data: Optional[Union[str, int, float, List[Union[str, int, float]]]]
+    role: str
+    """
+    A specific description of the role of the variable in the agent. For example, it
+    could be "system prompt for sentiment classification", "input email or message",
+    "output categories", etc.
+
+    It is used to give more context about the purpose of the Variable to the
+    [Optimizer][...optim.optimizer.Optimizer].
+    """
     requires_grad: bool
+    """
+    Is ``True`` if gradients need to be computed for this Variable, ``False`` otherwise.
+
+    Note:
+        The fact that gradients need to be computed for a Variable does not mean that
+        the [`grad`][..grad] attribute will be populated, see [`is_leaf`][..is_leaf] for
+        more details.
+    """
     _grad: List["Variable"]
 
-    # TODO: Consider having `VariableMeta` class with `.grad_fn` and `.output_nr`
+    # TODO: Consider having `VariableMeta` class with `grad_fn` and `output_nr`
     #       as attributes
     _output_nr: Optional[int]
     _grad_fn: Optional["Node"]
 
     _retain_grad: bool
     is_leaf: bool
-    r"""All Variables that have :attr:`requires_grad` which is ``False`` will be leaf
-    Variables by convention.
+    """All Variables that have [`requires_grad`][..requires_grad] which is `False`
+    will be leaf Variables by convention.
 
-    For Variables that have :attr:`requires_grad` which is ``True``, they will be leaf
-    Variables if they were created by the user. This means that they are not the result
-    of an operation and so :attr:`grad_fn` is None.
+    For Variables that have [`requires_grad`][..requires_grad] which is ``True``, they
+    will be leaf Variables if they were created by the user. This means that they are
+    not the result of an operation and so `grad_fn` is None.
 
-    Only leaf Variables will have their :attr:`grad` populated during a call to
-    :func:`backward`. To get :attr:`grad` populated for non-leaf Variables, you can use
-    :func:`retain_grad`.
+    Only leaf Variables will have their [`grad`][..grad] populated during a call to
+    [`backward`][..backward]. To get [`grad`][..grad] populated for non-leaf Variables,
+    you can use [`retain_grad`][..retain_grad].
 
-    Example::
-
+    Examples:
         >>> a = hf.Variable("abc", requires_grad=True)
         >>> a.is_leaf
         True
@@ -101,34 +121,17 @@ class Variable:
         role: str = "",
         requires_grad: bool = False,
     ):
-        if not isinstance(data, (str, int, float, list, tuple)):
-            raise TypeError(
-                "`data` must be a single value (str, int, float) or a list/tuple of "
-                "such values."
-            )
+        """
+        Initializes a Variable instance.
 
-        if isinstance(data, (list, tuple)):
-            # Check if the list/tuple is homogeneous (all strings or all numbers)
-            all_strings = all(isinstance(d, str) for d in data)
-            all_numbers = all(isinstance(d, (int, float)) for d in data)
-
-            if not (all_strings or all_numbers):
-                raise TypeError(
-                    f"When `data` is a {type(data).__name__}, it must be either "
-                    f"all strings or all numbers (int, float)."
-                )
-
-            if all_numbers:
-                # Check for mixed int and float types
-                contains_int = any(isinstance(d, int) for d in data)
-                contains_float = any(isinstance(d, float) for d in data)
-
-                if contains_int and contains_float:
-                    data = [float(d) for d in data]
-
-            if isinstance(data, tuple):
-                data = list(data)
-
+        Args:
+            data: The raw data for the variable, which can be a scalar string or number,
+                or a sequence of such scalars.
+            role: A specific description of the role of the variable in the agent that
+                provides context to the [Optimizer][...optim.optimizer.Optimizer].
+            requires_grad: Whether to track operations for automatic differentiation
+                and compute gradients.
+        """
         # Websocket attributes
         self.variable_id = None
         self._initialized = False  # Falgs variable is ready to send websocket updates
@@ -136,7 +139,7 @@ class Variable:
         self._pending_grad = False  # Flags grad is being set (bwd pass running)
         self._pending_data = False  # Flags data is being set (optim step running)
         # Internal attributes
-        self._data = data
+        self._data = _validate_and_normalize_data(data)
         self.role = role
         self.requires_grad = requires_grad
         self._retain_grad = False
@@ -248,42 +251,47 @@ class Variable:
         return self
 
     def backward(
-        self, gradient=None, retain_graph=None, create_graph=False, inputs=None
+        self,
+        gradient: Optional["Variable"] = None,
+        retain_graph: Optional[bool] = None,
+        create_graph: Optional[bool] = False,
+        inputs: Optional[Union["Variable", Sequence["Variable"]]] = None,
     ) -> None:
-        r"""Computes the gradient of current variable wrt graph leaves.
+        """Computes the gradient of current variable with respect to graph leaves.
 
         The graph is differentiated using the chain rule. If the variable is non-scalar
         (i.e. its data has more than one element) and requires gradient, the function
-        additionally requires specifying a ``gradient``. It should be a variable with
+        additionally requires specifying a `gradient`. It should be a variable with
         data of matching type and shape, that represents the gradient of the
-        differentiated function w.r.t. ``self``.
+        differentiated function with respect to `self`.
 
-        This function accumulates gradients in the leaves - you might need to zero
-        ``.grad`` attributes or set them to ``None`` before calling it.
+        This function accumulates gradients in the leaf variables; each call to
+        `backward` appends new gradient values to the [`grad`][..grad] list. Clear
+        existing gradients before calling it again if accumulation is not desired.
 
-        .. note::
-
-            When ``inputs`` are provided, each input must be a leaf variable. If any
-            input is not a leaf, a ``RuntimeError`` is raised.
+        Note:
+            When `inputs` are provided, each input must be a leaf variable. If any
+            input is not a leaf, a `RuntimeError` is raised.
 
         Args:
-            gradient (Variable, optional): The gradient of the function
-                being differentiated w.r.t. ``self``.
-                This argument can be omitted if ``self`` is a scalar.
-            retain_graph (bool, optional): If ``False``, the graph used to compute
-                the grads will be freed. Setting this to ``True`` retains the graph,
-                allowing for additional backward calls on the same graph, useful for
-                example for multi-task learning where you have multiple losses.
-                However, retaining the graph is not needed in nearly all cases
-                and can be worked around in a much more
-                efficient way. Defaults to the value of ``create_graph``.
-            create_graph (bool, optional): If ``True``, graph of the derivative will
-                be constructed, allowing to compute higher order derivative
-                products. Defaults to ``False``.
-            inputs (sequence of Variable, optional): Inputs w.r.t. which the gradient
-                will be accumulated into ``.grad``. All other variables will be ignored.
+            gradient: The gradient of the function being differentiated with respect to
+                `self`. This argument can be omitted if `self` is a scalar.
+            retain_graph: If `False`, the graph used to compute the grads will be freed.
+                Setting this to `True` retains the graph, allowing for additional
+                backward calls on the same graph, useful for example for multi-task
+                learning where you have multiple losses. However, retaining the graph is
+                not needed in nearly all cases and can be worked around in a much more
+                efficient way. Defaults to the value of `create_graph`.
+            create_graph: If `True`, graph of the derivative will be constructed,
+                allowing to compute higher order derivative products.
+            inputs: Inputs with respect to which the gradient will be accumulated into
+                [`grad`][..grad]. All other variables will be ignored.
                 If not provided, the gradient is accumulated into all the leaf Variables
-                that were used to compute the :attr:`variables`.
+                that were used to compute the `Variable`s.
+
+        Raises:
+            RuntimeError: If the variable is a leaf (i.e., does not require grad or
+                does not have a `grad_fn`).
         """
 
         if self.is_leaf:
@@ -296,30 +304,30 @@ class Variable:
         )
 
     def requires_grad_(self, mode: bool = True) -> "Variable":
-        r"""
-        requires_grad_(requires_grad=True) -> Variable
-
+        """
         Change if autodiff should record operations on this variable: sets this
-        variable's :attr:`requires_grad` attribute in-place. Returns this variable.
+        variable's [`requires_grad`][..requires_grad] attribute in-place.
+        Returns this variable.
 
-        :func:`requires_grad_`'s main use case is to tell autodiff to begin recording
-        operations on a Variable ``variable``. If ``variable`` has
-        ``requires_grad=False`` (because it was obtained through a DataLoader, or
-        required preprocessing or initialization), ``variable.requires_grad_()`` makes
-        it so that autodiff will begin to record operations on ``variable``.
+        [`requires_grad_`][.]'s main use case is to tell autodiff to begin recording
+        operations on a Variable `variable`. If `variable` has `requires_grad=False`
+        (because it was obtained through a DataLoader, or required preprocessing or
+        initialization), `variable.requires_grad_()` makes it so that autodiff will
+        begin to record operations on `variable`.
 
         Args:
-            requires_grad (bool): If autodiff should record operations on this variable.
-                Default: ``True``.
+            mode: If autodiff should record operations on this variable.
 
-        Example:
+        Returns:
+            self: The variable with updated `requires_grad` and `is_leaf` attributes.
 
+        Examples:
             >>> # Initialize with requires_grad=False for data preprocessing
             >>> x = hf.Variable(data="abc", role="input")
             >>> x = preprocess(x)  # Preprocess without gradient tracking
             >>> x
             variable(abc, role=input, requires_grad=False)
-
+            ...
             >>> # Now enable requires_grad for backpropagation
             >>> x.requires_grad_()
             >>> output = model(x)
@@ -332,7 +340,23 @@ class Variable:
         return self
 
     @property
-    def data(self):
+    def data(self) -> Optional[Union[str, int, float, List[Union[str, int, float]]]]:
+        """
+        The raw data of the Variable.
+
+        Can be either:
+
+        - a scalar: `str`, `int` or `float`, or
+        - a sequence: a `list` or `tuple` of scalars.
+
+        Sequence values must be homogeneous: either all strings or all numbers
+        (ints/floats). Tuples are converted to lists; if a numeric sequence mixes
+        ints and floats the values are promoted to float. Heterogeneous sequences
+        mixing strings and numbers are rejected.
+
+        Returns:
+            The underlying data value (a scalar or a list of scalars).
+        """  # noqa: E501
         self._wait_for_pending(
             "_pending_data"
         )  # Wait until the pending flag is cleared
@@ -340,7 +364,7 @@ class Variable:
 
     @data.setter
     def data(self, value):
-        self._data = value
+        self._data = _validate_and_normalize_data(value)
 
     @property
     def output_nr(self) -> int:
@@ -365,7 +389,7 @@ class Variable:
     @grad_fn.setter
     def grad_fn(self, fn: Callable):
         """
-        Sets the ``grad_fn`` that will be called by the engine to produce the actual
+        Sets the `grad_fn` that will be called by the engine to produce the actual
         gradient for this variable.
         """
         if not getattr(_grad_fn_assignment_allowed, "value", False):
@@ -377,14 +401,24 @@ class Variable:
             raise RuntimeError(
                 "Cannot set `grad_fn` on a variable that does not require gradients. "
                 "To enable gradient tracking for this variable, call "
-                "`.requires_grad_()` before setting `grad_fn`. Only variables with "
+                "`requires_grad_()` before setting `grad_fn`. Only variables with "
                 "`requires_grad=True` can have a gradient function (`grad_fn`)."
             )
         self._grad_fn = fn
         self.is_leaf = not self.requires_grad or self.grad_fn is None
 
     @property
-    def grad(self) -> Optional["Variable"]:
+    def grad(self) -> List["Variable"]:
+        """
+        This attribute is an empty `list` by default and becomes a `list` of
+        [`Variable`][..]s the first time a call to [`backward`][..backward] computes
+        gradients for `self`. The attribute will then contain the gradients computed and
+        future calls to [`backward`][..backward] will accumulate (append) gradients
+        into it.
+
+        Raises:
+            RuntimeError: If the variable is a non-leaf without `retain_grad` enabled.
+        """
         self._wait_for_pending(
             "_pending_grad"
         )  # Wait until the pending flag is cleared
@@ -395,23 +429,22 @@ class Variable:
             # in Pytorch, but for now I cannot think of any use case for not throwing
             # the error
             raise RuntimeError(
-                "Attempted to access .grad for a non-leaf Variable without retain_grad "
-                "enabled. Non-leaf Variables do not have their gradients retained by "
-                "default in autodiff. To retain gradients for this Variable, call "
-                "``.retain_grad()`` before performing the backward pass."
+                "Attempted to access `grad` for a non-leaf Variable without "
+                "`retain_grad` enabled. Non-leaf Variables do not have their gradients "
+                "retained by default in autodiff. To retain gradients for this "
+                "Variable, call `retain_grad()` before performing the backward pass."
             )
 
     @grad.setter
     def grad(self, gradient: List["Variable"]):
         """
-        Sets the ``.grad`` for this variable if it is a leaf or has ``.retain_grad``
-        enabled.
+        Sets the `grad` for this variable if it is a leaf or has `retain_grad` enabled.
         """
         if not isinstance(gradient, list) or not all(
             isinstance(g, Variable) for g in gradient
         ):
             raise TypeError(
-                f"`.grad` expects a list of Variables for the gradient to accumulate, "
+                f"`grad` expects a list of Variables for the gradient to accumulate, "
                 f"but got {type(gradient).__name__}."
             )
 
@@ -422,15 +455,21 @@ class Variable:
             # in Pytorch, but for now I cannot think of any use case for not throwing
             # the error
             raise RuntimeError(
-                "Attempted to set .grad for a non-leaf Variable without retain_grad "
+                "Attempted to set `grad` for a non-leaf Variable without `retain_grad` "
                 "enabled. Non-leaf Variables do not have their gradients retained by "
                 "default in autodiff. To retain gradients for this Variable, call "
-                "``.retain_grad()`` before performing the backward pass."
+                "`retain_grad()` before performing the backward pass."
             )
 
     def append_grad(self, gradient: "Variable"):
         """
-        Appends a gradient value to the list ``.grad`` for this variable.
+        Appends a gradient value to the list [`grad`][..grad] for this variable.
+
+        Args:
+            gradient: The gradient variable to append.
+
+        Raises:
+            RuntimeError: If the variable is a non-leaf without `retain_grad` enabled.
         """
         if self.is_leaf or self._retain_grad:
             self._on_append_grad(gradient)
@@ -440,23 +479,33 @@ class Variable:
             # in Pytorch, but for now I cannot think of any use case for not throwing
             # the error
             raise RuntimeError(
-                "Attempted to append to .grad for a non-leaf Variable without "
-                "retain_grad enabled. Non-leaf Variables do not have their gradients "
+                "Attempted to append to `grad` for a non-leaf Variable without "
+                "`retain_grad` enabled. Non-leaf Variables do not have their gradients "
                 "retained by default in autodiff. To retain gradients for this "
-                "Variable, call ``.retain_grad()`` before performing the backward pass."
+                "Variable, call `retain_grad()` before performing the backward pass."
             )
 
     def retain_grad(self):
-        """Enable gradient retention for non-leaf variables."""
+        """
+        Enables this Variable to have their [`grad`][..grad] populated during
+        [`backward()`][..backward]. This is a no-op for leaf Variables.
+
+        Raises:
+            RuntimeError: If the variable is a leaf.
+        """
         if not self.is_leaf:
             self._retain_grad = True
         else:
-            raise RuntimeError("Cannot call retain_grad on a leaf variable")
+            raise RuntimeError("Cannot call `retain_grad` on a leaf variable")
 
     def detach(self) -> "Variable":
         """
         Returns a new Variable, detached from the computation graph.
         This new Variable will not have a `grad_fn` and will not track gradients.
+
+        Returns:
+            A new Variable with the same data and role, but with `requires_grad`
+            set to `False`.
         """
         return Variable(self.data, role=self.role, requires_grad=False)
 
@@ -489,7 +538,7 @@ class Variable:
                 with _allow_grad_fn_assignment():
                     new_variable.grad_fn = deepcopy(
                         self.grad_fn, memo
-                    )  # Also sets `.is_leaf`
+                    )  # Also sets `is_leaf`
             if self.grad != []:
                 new_variable.grad = deepcopy(self.grad, memo)
 
@@ -504,10 +553,10 @@ class Variable:
         Copies the data from the source Variable into this Variable.
 
         Args:
-            src (Variable): The source Variable to copy from.
+            src: The source Variable to copy from.
 
         Returns:
-            self: The current Variable with updated data, role and requires_grad.
+            self: The current Variable with updated `data`, `role` and `requires_grad`.
 
         Raises:
             TypeError: If the source is not a Variable.
@@ -526,7 +575,7 @@ class Variable:
         elif not is_scalar_self and not is_scalar_src:
             if len(self.data) != len(src.data):
                 raise ValueError(
-                    f"Cannot copy list `.data` fields of different lengths: "
+                    f"Cannot copy list `data` fields of different lengths: "
                     f"{len(self.data)} vs {len(src.data)}."
                 )
             self.data = src.data.copy()
@@ -542,11 +591,11 @@ class Variable:
 
     def is_floating_point(self) -> bool:
         """
-        Checks if the Variable's data contains floating-point values.
+        Checks if the Variable's [`data`][..data] contains floating-point values.
 
         Returns:
-            bool: True if the data is a floating-point type (either scalar or
-                all elements in a list/tuple are floating-point).
+            `True` if the data is a floating-point type (either scalar or all elements
+            in a list/tuple are floating-point).
         """
         if isinstance(self.data, float):
             return True
@@ -556,16 +605,15 @@ class Variable:
 
         return False
 
-    def to(self, dtype=None) -> "Variable":
+    def to(self, dtype: Optional[type] = None) -> "Variable":
         """
-        Cast the data of the Variable to the specified dtype.
+        Cast the [`data`][..data] of the Variable to the specified dtype.
 
         Args:
-            dtype (Optional[type]): The target type to cast the data
-                (e.g., float, int, str).
+            dtype: The target type to cast the data (e.g., `float`, `int`, `str`).
 
         Returns:
-            Variable: A new Variable with data cast to the target dtype.
+            A new Variable with [`data`][..data] cast to the target `dtype`.
         """
         if dtype is not None:
             if not is_scalar_variable(self):
@@ -581,14 +629,14 @@ class Variable:
         # Return a new Variable with the same role and requires_grad, but updated data
         return Variable(data=new_data, role=self.role, requires_grad=self.requires_grad)
 
-    def _on_variable_change(self, field: str, value):
+    def _on_variable_change(self, field: str, value: Any):
         """
         Notify the server of a change in the variable's attributes.
         This method is called whenever an attribute of the variable is set.
         It sends a notification to the server with the updated field and value.
 
         Args:
-            field (str): The name of the field that changed.
+            field: The name of the field that changed.
             value: The new value of the field.
 
         Raises:
@@ -684,13 +732,14 @@ class Variable:
         """
         Notify the server that a new gradient has been appended to this variable.
 
-        This method is called before the gradient is added to the local `.grad` list.
-        It sends an 'append_grad' RPC request to the server, including the variable's
-        ID and the serialized gradient. The method blocks until the server acknowledges
-        the append operation, ensuring synchronization between client and server.
+        This method is called before the gradient is added to the local [`grad`][..grad]
+        list. It sends an 'append_grad' RPC request to the server, including the
+        variable's ID and the serialized gradient. The method blocks until the server
+        acknowledges the append operation, ensuring synchronization between client and
+        server.
 
         Args:
-            gradient (Variable): The gradient variable to append.
+            gradient: The gradient variable to append.
 
         Raises:
             RuntimeError: If the variable is not registered with the server or if the
@@ -758,12 +807,12 @@ class Variable:
     ) -> None:
         """
         Wait until the attribute specified by `attr_name` is no longer truthy.
-        Uses time.monotonic() for more reliable timeout measurement.
+        Uses `time.monotonic()` for more reliable timeout measurement.
 
         Args:
-            attr_name (str): Name of the attribute to wait on.
-            timeout (float): Maximum time to wait, in seconds.
-            interval (float): How frequently to check the attribute, in seconds.
+            attr_name: Name of the attribute to wait on.
+            timeout: Maximum time to wait, in seconds.
+            interval: How frequently to check the attribute, in seconds.
 
         Raises:
             RuntimeError: If the attribute remains truthy after the timeout.
@@ -778,19 +827,23 @@ class Variable:
             time.sleep(interval)
 
 
-def is_variable(obj):
-    r"""Returns True if `obj` is an Afnio variable.
+def is_variable(obj: object) -> bool:
+    """
+    Returns True if `obj` is an Afnio variable.
 
-    Note that this function is simply doing ``isinstance(obj, hf.Variable)``.
-    Using that ``isinstance`` check is better for typechecking with mypy,
+    Note that this function is simply doing `isinstance(obj, hf.Variable)`.
+    Using that `isinstance` check is better for typechecking with mypy,
     and more explicit - so it's recommended to use that instead of
-    ``is_variable``. Use ``is_variable`` for example when importing ``Variable``
+    `is_variable`. Use `is_variable` for example when importing `Variable`
     creates circular dependencies.
 
     Args:
-        obj (Object): Object to test
-    Example::
+        obj: Object to test
 
+    Returns:
+        `True` if `obj` is an Afnio [`Variable`][Variable], `False` otherwise.
+
+    Example::
         >>> x = hf.Variable("abc")
         >>> hf.is_variable(x)
         True
@@ -799,16 +852,16 @@ def is_variable(obj):
     return isinstance(obj, Variable)
 
 
-def is_scalar_variable(obj):
+def is_scalar_variable(obj: object) -> bool:
     """
-    Check if an object is a Variable and its `.data` is a scalar
-    (of type str, int, or float).
+    Check if an object is a Variable and its [`data`][..data] is a scalar
+    (of type `str`, `int`, or `float`).
 
     Args:
         obj: The object to check.
 
     Returns:
-        bool: True if the object is a scalar Variable, False otherwise.
+        `True` if the object is a scalar [`Variable`][Variable], `False` otherwise.
     """
     if not is_variable(obj):
         return False
@@ -824,7 +877,7 @@ def _allow_grad_fn_assignment():
     This is useful for internal operations where you need to set the `grad_fn`
     directly, bypassing the usual restrictions.
 
-    .. note::
+    Note:
         This context manager should only be used by the autodiff engine,
         as it allows direct manipulation of the `grad_fn` attribute, which is
         typically managed internally. Manual use is strongly discouraged.
@@ -837,10 +890,14 @@ def _allow_grad_fn_assignment():
         _grad_fn_assignment_allowed.value = previous_state  # Restore the original state
 
 
-def _called_directly_from_iadd():
+def _called_directly_from_iadd() -> bool:
     """
     Check if the current function call stack indicates that we are being called
-    directly from the `Variable.__iadd__` method.
+    directly from the [`Variable.__iadd__`][Variable.__iadd__] method.
+
+    Returns:
+        `True` if called directly from [`Variable.__iadd__`][Variable.__iadd__],
+        `False` otherwise.
     """
     stack = inspect.stack()
     # Look for the frame corresponding to __iadd__
@@ -853,3 +910,46 @@ def _called_directly_from_iadd():
                 if self_obj is not None and type(self_obj).__name__ == "Variable":
                     return True
     return False
+
+
+def _validate_and_normalize_data(
+    data: Optional[Union[str, int, float, List[Union[str, int, float]]]],
+) -> Optional[Union[str, int, float, List[Union[str, int, float]]]]:
+    """
+    Validates that [`data`][Variable.data] is either a single value (`str`, `int`, or
+    `float`) or a sequence (`list` or `tuple`) of such values. If [`data`][Variable.data]
+    is a sequence, it checks for homogeneity (all strings or all numbers) and normalizes
+    mixed numeric types to `floats`. If [`data`][Variable.data] is a tuple, it converts
+    it to a list. The function returns the validated and normalized data, or `None` if
+    the input is `None`.
+    """  # noqa: E501
+
+    if not isinstance(data, (str, int, float, list, tuple)):
+        raise TypeError(
+            "`data` must be a single value (str, int, float) or a list/tuple of "
+            "such values."
+        )
+
+    if isinstance(data, (list, tuple)):
+        # Check if the list/tuple is homogeneous (all strings or all numbers)
+        all_strings = all(isinstance(d, str) for d in data)
+        all_numbers = all(isinstance(d, (int, float)) for d in data)
+
+        if not (all_strings or all_numbers):
+            raise TypeError(
+                f"When `data` is a {type(data).__name__}, it must be either "
+                f"all strings or all numbers (int, float)."
+            )
+
+        if all_numbers:
+            # Check for mixed int and float types
+            contains_int = any(isinstance(d, int) for d in data)
+            contains_float = any(isinstance(d, float) for d in data)
+
+            if contains_int and contains_float:
+                data = [float(d) for d in data]
+
+        if isinstance(data, tuple):
+            data = list(data)
+
+    return data

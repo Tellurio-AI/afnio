@@ -51,7 +51,7 @@ class SentimentAnalyzer(cog.Module):
         ... )
         >>> print(response.data)
         {"sentiment":"positive"}
-    """
+    """  # noqa: E501
 
     def __init__(self):
         super().__init__()

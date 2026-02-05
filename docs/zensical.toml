@@ -123,6 +123,7 @@ inherited_members = false
 members_order = "source"
 docstring_style = "google"
 modernize_annotations = true
+relative_crossrefs = true
 
 # ----------------------------------------------------------------------
 # Social links
