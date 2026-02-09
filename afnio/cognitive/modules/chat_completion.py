@@ -40,7 +40,7 @@ class ChatCompletion(Module):
         ...     requires_grad=True
         ... )
         >>> user = Variable("Translate 'Hello' to {language}.", role="user query")
-        >>> language = hf.Variable("Italian", role="language")
+        >>> language = afnio.Variable("Italian", role="language")
         >>> messages = [
         ...     {"role": "system", "content": [system]},
         ...     {"role": "user", "content": [user]},

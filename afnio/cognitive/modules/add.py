@@ -25,8 +25,8 @@ class Add(Module):
         ...         self.add = cog.Add()
         >>>     def forward(self, x, y):
         ...         return self.add(x, y)
-        >>> input1 = hf.Variable(data="abc", role="input1")
-        >>> input2 = hf.Variable(data="def", role="input2")
+        >>> input1 = afnio.Variable(data="abc", role="input1")
+        >>> input2 = afnio.Variable(data="def", role="input2")
         >>> addition = Addition()
         >>> result = addition(input1, input2)
         >>> print(result)

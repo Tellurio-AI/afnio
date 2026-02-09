@@ -25,9 +25,9 @@ class Function:
 
         >>> class Func(Function):
         >>>     @staticmethod
-        >>>     def forward(ctx, x: hf.Variable):
+        >>>     def forward(ctx, x: afnio.Variable):
         >>>         reverse = x.data[::-1]
-        >>>         out = hf.Variable(data=reverse, role=x.role, requires_grad=True)
+        >>>         out = afnio.Variable(data=reverse, role=x.role, requires_grad=True)
         >>>         ctx.save_for_backward(x, reverse, out)
         >>>         return out
         >>>
@@ -36,10 +36,10 @@ class Function:
         >>>         x, reverse, out = ctx.saved_variables
         >>>         grad = f"Here is the feedback for {x.role} (reversed): {grad_out.grad}"
         >>>         role = f"Feedback to {x.role}"
-        >>>         x.grad = hf.Variable(data=grad, role=role)
+        >>>         x.grad = afnio.Variable(data=grad, role=role)
         >>>         return x.grad
         >>>
-        >>> a = hf.Variable(data="This is a string", role="Input string", requires_grad=True)
+        >>> a = afnio.Variable(data="This is a string", role="Input string", requires_grad=True)
         >>> c = Func.apply(a)
     """  # noqa: E501
 

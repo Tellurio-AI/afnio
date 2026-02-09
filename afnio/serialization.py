@@ -128,11 +128,11 @@ def save(
 
     Example:
         >>> # Save to file
-        >>> x = hf.Variable(data="You are a doctor.", role="system prompt")
-        >>> hf.save(x, 'variable.hf')
+        >>> x = afnio.Variable(data="You are a doctor.", role="system prompt")
+        >>> afnio.save(x, 'variable.hf')
         >>> # Save to io.BytesIO buffer
         >>> buffer = io.BytesIO()
-        >>> hf.save(x, buffer)
+        >>> afnio.save(x, buffer)
     """
     _check_save_filelike(f)
 
@@ -158,10 +158,10 @@ def load(f: FILE_LIKE) -> Any:
 
     Example:
         >>> # Load from file
-        >>> obj = hf.load('model.hf')
+        >>> obj = afnio.load('model.hf')
         >>> # Load from io.BytesIO buffer
         >>> buffer = io.BytesIO()
-        >>> obj = hf.load(buffer)
+        >>> obj = afnio.load(buffer)
     """
     with _open_zipfile_reader(f) as zip_reader:
         if "data.pkl" not in zip_reader.namelist():

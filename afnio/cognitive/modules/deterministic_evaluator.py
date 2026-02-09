@@ -47,7 +47,7 @@ class DeterministicEvaluator(Module):
         ...             self.reduction_fn,
         ...             self.reduction_fn_purpose,
         ...         )
-        >>> prediction = hf.Variable(
+        >>> prediction = afnio.Variable(
         ...     data=["the color is green", "blue"],
         ...     role="color prediction",
         ...     requires_grad=True

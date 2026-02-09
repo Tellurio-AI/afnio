@@ -39,8 +39,8 @@ class Node:
         Examples:
             >>> import afnio
             >>> import afnio.cognitive.functional as F
-            >>> a = hf.Variable("Hello,", requires_grad=True)
-            >>> b = hf.Variable("world!", requires_grad=True)
+            >>> a = afnio.Variable("Hello,", requires_grad=True)
+            >>> b = afnio.Variable("world!", requires_grad=True)
             >>> c = F.sum([a, b])
             >>> assert isinstance(c.grad_fn, afnio.autodiff.graph.Node)
             >>> print(c.grad_fn.name())

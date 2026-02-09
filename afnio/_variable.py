@@ -89,22 +89,22 @@ class Variable:
     you can use [`retain_grad`][..retain_grad].
 
     Examples:
-        >>> a = hf.Variable("abc", requires_grad=True)
+        >>> a = afnio.Variable("abc", requires_grad=True)
         >>> a.is_leaf
         True
-        >>> b = hf.Variable("abc", requires_grad=True).upper()
+        >>> b = afnio.Variable("abc", requires_grad=True).upper()
         >>> b.is_leaf
         False
         # b was created by the operation that converts all string characters to uppercase
-        >>> c = hf.Variable("abc", requires_grad=True) + "def"
+        >>> c = afnio.Variable("abc", requires_grad=True) + "def"
         >>> c.is_leaf
         False
         # c was created by the addition operation
-        >>> d = hf.Variable("abc").upper()
+        >>> d = afnio.Variable("abc").upper()
         >>> d.is_leaf
         True
         # d does not require gradients and so has no operation creating it (that is tracked by the autodiff engine)
-        >>> e = hf.Variable("abc").upper().requires_grad_()
+        >>> e = afnio.Variable("abc").upper().requires_grad_()
         >>> e.is_leaf
         True
         # e requires gradients and has no operations creating it
@@ -323,7 +323,7 @@ class Variable:
 
         Examples:
             >>> # Initialize with requires_grad=False for data preprocessing
-            >>> x = hf.Variable(data="abc", role="input")
+            >>> x = afnio.Variable(data="abc", role="input")
             >>> x = preprocess(x)  # Preprocess without gradient tracking
             >>> x
             variable(abc, role=input, requires_grad=False)
@@ -829,7 +829,7 @@ def is_variable(obj: object) -> bool:
     """
     Returns True if `obj` is an Afnio variable.
 
-    Note that this function is simply doing `isinstance(obj, hf.Variable)`.
+    Note that this function is simply doing `isinstance(obj, afnio.Variable)`.
     Using that `isinstance` check is better for typechecking with mypy,
     and more explicit - so it's recommended to use that instead of
     `is_variable`. Use `is_variable` for example when importing `Variable`
@@ -842,8 +842,8 @@ def is_variable(obj: object) -> bool:
         `True` if `obj` is an Afnio [`Variable`][Variable], `False` otherwise.
 
     Examples:
-        >>> x = hf.Variable("abc")
-        >>> hf.is_variable(x)
+        >>> x = afnio.Variable("abc")
+        >>> afnio.is_variable(x)
         True
     """
     return isinstance(obj, Variable)

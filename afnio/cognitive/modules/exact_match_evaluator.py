@@ -27,7 +27,7 @@ class ExactMatchEvaluator(Module):
         ...         self.exact_match = cog.ExactMatchEvaluator()
         ...     def forward(self, prediction, target):
         ...         return self.exact_match(prediction, target)
-        >>> prediction = hf.Variable(
+        >>> prediction = afnio.Variable(
         ...     data="green",
         ...     role="color prediction",
         ...     requires_grad=True

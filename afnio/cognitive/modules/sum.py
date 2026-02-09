@@ -27,9 +27,9 @@ class Sum(Module):
         ...         self.sum = cog.Sum()
         >>>     def forward(self, x):
         ...         return self.sum(x)
-        >>> input1 = hf.Variable(data="abc", role="input1")
-        >>> input2 = hf.Variable(data="def", role="input2")
-        >>> input3 = hf.Variable(data="ghi", role="input3")
+        >>> input1 = afnio.Variable(data="abc", role="input1")
+        >>> input2 = afnio.Variable(data="def", role="input2")
+        >>> input3 = afnio.Variable(data="ghi", role="input3")
         >>> summation = Summation()
         >>> result = summation([input1, input2, input3])
         >>> print(result.data)

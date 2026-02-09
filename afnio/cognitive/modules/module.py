@@ -83,7 +83,7 @@ class Module:
                     role="medical topics",
                     requires_grad=False,
                 )
-                self.epilogue = hf.Variable(
+                self.epilogue = afnio.Variable(
                     data="\nThank you for your query.",
                     role="response preamble",
                 )
@@ -276,7 +276,7 @@ class Module:
                 :attr:`state_dict`.
 
         Example::
-            >>> self.register_buffer('format_type', hf.Variable(data="Structure your answer as JSON.", role="format type"))
+            >>> self.register_buffer('format_type', afnio.Variable(data="Structure your answer as JSON.", role="format type"))
         """  # noqa: E501
         if "_buffers" not in self.__dict__:
             raise AttributeError("Cannot assign buffer before Module.__init__() call.")
@@ -293,7 +293,7 @@ class Module:
         elif variable is not None and not isinstance(variable, Variable):
             raise TypeError(
                 f"Cannot assign '{type(variable).__name__}' object to buffer '{name}' "
-                "(hf.Variable or None required)."
+                "(afnio.Variable or None required)."
             )
         else:
             self._buffers[name] = variable
@@ -1597,7 +1597,7 @@ class Module:
                 are direct members of this module.
 
         Yields:
-            hf.Variable: module buffer
+            afnio.Variable: module buffer
 
         Example::
 
@@ -1624,7 +1624,7 @@ class Module:
                 in the result. Defaults to True.
 
         Yields:
-            (str, hf.Variable): Tuple containing the name and buffer
+            (str, afnio.Variable): Tuple containing the name and buffer
 
         Example::
 

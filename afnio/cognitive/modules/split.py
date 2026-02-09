@@ -26,7 +26,7 @@ class Split(Module):
         ...         self.split = cog.Split()
         >>>     def forward(self, x):
         ...         return self.split(x, " ", 1)
-        >>> input = hf.Variable(data="Afnio is great!", role="sentence")
+        >>> input = afnio.Variable(data="Afnio is great!", role="sentence")
         >>> splitter = Splitter()
         >>> result = splitter(input)
         >>> print([r.data for r in result])
