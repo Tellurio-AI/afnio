@@ -138,7 +138,7 @@ class ModelClientSingleton:
             Dict[str, int]: A dictionary containing cumulative token usage
                 statistics since the model instance was initialized.
 
-        Example:
+        Examples:
             >>> model = get_backward_model_client()
             >>> model.get_usage()
             {'prompt_tokens': 1500, 'completion_tokens': 1200, 'total_tokens': 2700}
@@ -168,27 +168,24 @@ def set_backward_model_client(
     Set the global model client for backward operations.
 
     Args:
-        model_path (str): Path in the format ``provider/model_name``
-            (e.g., ``"openai/gpt-4o"``). Default: ``"openai/gpt-4o"``.
+        model_path: Path in the format `provider/model_name`
+            (e.g., `"openai/gpt-4o"`).
+        client_args: Arguments to initialize the model client such as:
 
-        client_args (Dict): Arguments to initialize the model client such as:
-
-            - ``api_key`` (str): The client API key.
-            - ``organization`` (str): The organization to bill.
-            - ``base_url`` (str): The model base endpoint URL (useful when models are
+            - `api_key` (str): The client API key.
+            - `organization` (str): The organization to bill.
+            - `base_url` (str): The model base endpoint URL (useful when models are
               behind a proxy).
             - etc.
+        completion_args: Arguments to pass to `achat()` during usage such as:
 
-        completion_args (Dict): Arguments to pass to ``achat()`` during usage such as:
-
-            - ``model`` (str): The model to use (e.g., ``gpt-4o``).
-            - ``temperature`` (float): Amount of randomness injected into the response.
-            - ``max_completion_tokens`` (int): Maximum number of tokens to generate.
+            - `model` (str): The model to use (e.g., `gpt-4o`).
+            - `temperature` (float): Amount of randomness injected into the response.
+            - `max_completion_tokens` (int): Maximum number of tokens to generate.
             - etc.
 
-    .. note::
-
-        For a complete list of supported ``client_args`` and ``completion_args``
+    Note:
+        For a complete list of supported `client_args` and `completion_args`
         for each model, refer to the respective API documentation.
     """
     try:
@@ -213,11 +210,14 @@ def get_backward_model_client() -> ModelClientSingleton:
     """
     Retrieve the global model client singleton.
 
-    Raises:
-        RuntimeError: If no model client is set globally.
+    This is useful for tracking token usage across the entire backward pass,
+    as all backward operations will use this global client instance.
 
     Returns:
-        ModelClientSingleton: The global model client.
+        The global model client singleton instance.
+
+    Raises:
+        RuntimeError: If no model client is set globally.
     """
     if _model_singleton._client is None:
         raise RuntimeError(
