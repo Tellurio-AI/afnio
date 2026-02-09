@@ -26,6 +26,7 @@ NAV_TOML_PATH = DOCS_DIR / "nav.generated.toml"
 # Exact module names (dotted import path) to skip
 SKIP_MODULES: set[str] = {
     "afnio.autodiff.config",
+    "afnio.autodiff.utils",
 }
 
 
