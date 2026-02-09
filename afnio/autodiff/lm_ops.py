@@ -9,36 +9,38 @@ from afnio.models import ChatCompletionModel
 
 
 class ChatCompletion(Function):
-    r"""
+    """
     Implements a chat completion operation using the specified language model within
-    the ``afnio`` framework, supporting automatic differentiation.
+    the `afnio` framework, supporting automatic differentiation.
 
-    This class inherits from ``Function`` and requires both the ``forward`` and
-    ``backward`` methods to be defined.
+    This class inherits from [`Function`][afnio.autodiff.function.Function] and
+    requires both the [`forward`][afnio.autodiff.function.Function.forward] and
+    [`backward`][afnio.autodiff.function.Function.backward] methods to be defined.
 
     Features:
-    ~~~~~~~~~
+        - **Mini-Batching**: Processes multiple input dictionaries simultaneously
+            to improve throughput.
+        - **Asynchronous Execution**: Both the forward and backward passes are optimized
+            to run asynchronous calls for each mini-batch, reducing latency.
+        - **Gradient Computation**: Supports automatic differentiation for all
+            [`Variable`][afnio.Variable]s in `messages` and `inputs` arguments,
+            maintaining the order of gradients.
 
-    - **Mini-Batching**: Processes multiple input dictionaries simultaneously to improve
-        throughput.
-    - **Asynchronous Execution**: Both the forward and backward passes are optimized to
-        run asynchronous calls for each mini-batch, reducing latency.
-    - **Gradient Computation**: Supports automatic differentiation for all ``Variables``
-        in ``messages`` and ``inputs`` arguments, maintaining the order of gradients.
-
-    The ``ChatCompletion`` function generates a ``Variable`` responses by passing a
-    composite prompt, built from a list of ``messages`` and optional ``inputs``, to the
-    ``forward_model_client``. Each message is a dictionary with a 'role' (e.g., 'system',
-    'user') and a list of ``Variable`` objects as 'content'. ``inputs`` is a dictionary
-    containing strings, list of strings or ``Variable``\s providing dynamic values to fill
-    placeholders within message templates. If ``inputs`` contain lists of strings or
-    ``Variable``\s which `.data` field is a list, the response's `.data` field will be a
-    list, corresponding to the batched results. Otherwise, the `.data` field will be a
+    The `ChatCompletion` function generates a [`Variable`][afnio.Variable] responses by
+    passing a composite prompt, built from a list of `messages` and optional `inputs`,
+    to the `forward_model_client`. Each message is a dictionary with a `'role'` (e.g.,
+    `'system'`, `'user'`) and a list of [`Variable`][afnio.Variable] objects as
+    `'content'`. `inputs` is a dictionary containing strings, list of strings or
+    [`Variable`][afnio.Variable]s providing dynamic values to fill placeholders within
+    message templates. If `inputs` contain lists of strings or
+    [`Variable`][afnio.Variable]s which [`data`][afnio.Variable.data] field is a list,
+    the response's [`data`][afnio.Variable.data] field will be a list, corresponding to
+    the batched results. Otherwise, the [`data`][afnio.Variable.data] field will be a
     scalar string. Additional behavior, such as temperature or token limits, can be
-    customized through ``completion_args``.
+    customized through `completion_args`.
 
-    Example with scalar inputs:
-
+    Examples:
+        Example with scalar inputs:
         >>> system = Variable(
         ...     "You are a helpful assistant.",
         ...     role="system instruction",
@@ -64,8 +66,7 @@ class ChatCompletion(Function):
         >>> system.grad[0].data
         'The system instruction should enforce the use of capital letters only.'
 
-    Example with batched inputs:
-
+        Example with batched inputs:
         >>> system = Variable(
         ...     "You are a helpful assistant.",
         ...     role="system instruction",
