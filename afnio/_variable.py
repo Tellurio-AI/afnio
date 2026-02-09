@@ -504,9 +504,8 @@ class Variable:
         This new Variable will not have a `grad_fn` and will not track gradients.
 
         Returns:
-            A new Variable with the same data and role, but with `requires_grad`
-            set to `False`.
-        """
+            A new Variable with the same data and role, but with `requires_grad` set to `False`.
+        """  # noqa: E501
         return Variable(self.data, role=self.role, requires_grad=False)
 
     # def clone(self):
@@ -594,9 +593,8 @@ class Variable:
         Checks if the Variable's [`data`][..data] contains floating-point values.
 
         Returns:
-            `True` if the data is a floating-point type (either scalar or all elements
-            in a list/tuple are floating-point).
-        """
+            `True` if the data is a floating-point type (either scalar or all elements in a list/tuple are floating-point).
+        """  # noqa: E501
         if isinstance(self.data, float):
             return True
 
@@ -843,11 +841,10 @@ def is_variable(obj: object) -> bool:
     Returns:
         `True` if `obj` is an Afnio [`Variable`][Variable], `False` otherwise.
 
-    Example::
+    Examples:
         >>> x = hf.Variable("abc")
         >>> hf.is_variable(x)
         True
-
     """
     return isinstance(obj, Variable)
 
@@ -896,9 +893,8 @@ def _called_directly_from_iadd() -> bool:
     directly from the [`Variable.__iadd__`][Variable.__iadd__] method.
 
     Returns:
-        `True` if called directly from [`Variable.__iadd__`][Variable.__iadd__],
-        `False` otherwise.
-    """
+        `True` if called directly from [`Variable.__iadd__`][Variable.__iadd__], `False` otherwise.
+    """  # noqa: E501
     stack = inspect.stack()
     # Look for the frame corresponding to __iadd__
     for frame in stack:
