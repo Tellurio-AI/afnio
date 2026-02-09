@@ -120,13 +120,17 @@ def save(
     Args:
         obj: The object to be saved.
         f: A file-like object (must implement write/flush) or a string or
-           os.PathLike object containing a file name.
+           `os.PathLike` object containing a file name.
         pickle_protocol: Pickle protocol version.
 
-    .. note::
-        A common Afnio convention is to save variables using .hf file extension.
+    Note:
+        A common Afnio convention is to save variables using `.hf` file extension.
 
-    Example:
+        The `.hf` extension is a naming convention inspired by the chemical symbol
+        for [Hafnium (Hf)](https://en.wikipedia.org/wiki/Hafnium). "Afnio" is the
+        Italian word for Hafnium.
+
+    Examples:
         >>> # Save to file
         >>> x = afnio.Variable(data="You are a doctor.", role="system prompt")
         >>> afnio.save(x, 'variable.hf')
@@ -150,13 +154,13 @@ def load(f: FILE_LIKE) -> Any:
     Loads an object from a disk file using zip compression and pickle serialization.
 
     Args:
-        f: A file-like object (must implement `read`) or a string or os.PathLike
+        f: A file-like object (must implement `read`) or a string or `os.PathLike`
             object containing a file name.
 
     Returns:
         The deserialized object.
 
-    Example:
+    Examples:
         >>> # Load from file
         >>> obj = afnio.load('model.hf')
         >>> # Load from io.BytesIO buffer
