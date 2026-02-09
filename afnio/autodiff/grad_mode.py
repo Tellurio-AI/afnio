@@ -46,8 +46,9 @@ def no_grad():
     will not track gradients, making them more memory-efficient.
 
     Disabling gradient calculation is useful for inference, when you are sure
-    that you will not call [`Variable.backward()`][..Variable.backward]. It will reduce
-    memory consumption for computations that would otherwise have `requires_grad=True`.
+    that you will not call [`Variable.backward()`][afnio.Variable.backward]. It will
+    reduce memory consumption for computations that would otherwise have
+    `requires_grad=True`.
 
     In this mode, the result of every computation will have
     `requires_grad=False`, even when the inputs have `requires_grad=True`.
