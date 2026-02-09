@@ -6,17 +6,18 @@ from .module import Module
 
 class Add(Module):
     """
-    Performs element-wise addition of two input Variables.
+    Performs element-wise addition of two input [`Variable`][afnio.Variable]s.
 
-    This module utilizes the `Add` operation from `afnio.autodiff.basic_ops`.
-    The inputs must be instances of the `Variable` class. The `forward` method
-    applies the addition operation to the `.data` field of the inputs and returns
-    the resulting `Variable`.
+    This module utilizes the [`Add`][afnio.autodiff.basic_ops.Add] operation from
+    `afnio.autodiff.basic_ops`. The inputs must be instances of the
+    [`Variable`][afnio.Variable] class. The `forward` method applies the addition
+    operation to the [`data`][afnio.Variable.data] field of the inputs and returns
+    the resulting [`Variable`][afnio.Variable].
 
     Note:
         This module does not have any trainable parameters.
 
-    Example:
+    Examples:
         >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> class Addition(cog.Module):
@@ -29,25 +30,26 @@ class Add(Module):
         >>> input2 = afnio.Variable(data="def", role="input2")
         >>> addition = Addition()
         >>> result = addition(input1, input2)
-        >>> print(result)
+        >>> print(result.data)
         'abcdef'
         >>> print(result.role)
         'input1 and input2'
 
     Raises:
-        TypeError: If either input is not an instance of `Variable`.
+        TypeError: If either input is not an instance of [`Variable`][afnio.Variable].
         TypeError: If addition between the input types is not allowed.
-        ValueError: If a scalar `.data` is added to a list `.data`.
-        ValueError: If list `.data` fields have mismatched lengths.
+        ValueError: If a scalar [`data`][afnio.Variable.data] is added
+            to a list[`data`][afnio.Variable.data].
+        ValueError: If list [`data`][afnio.Variable.data] fields
+            have mismatched lengths.
 
     See Also:
-        :class:`afnio.autodiff.basic_ops.Add` for the underlying operation.
+        [`afnio.autodiff.basic_ops.Add`][afnio.autodiff.basic_ops.Add]
+        for the underlying operation.
     """
 
     def __init__(self):
         super().__init__()
 
     def forward(self, x: Variable, y: Variable) -> Variable:
-        if not isinstance(x, Variable) or not isinstance(y, Variable):
-            raise TypeError("Both inputs must be of type 'Variable'.")
         return AddOp.apply(x, y)

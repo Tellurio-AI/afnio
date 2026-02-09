@@ -62,6 +62,35 @@ class Add(Function):
 
     @staticmethod
     def forward(ctx, x: Variable, y: Variable) -> Variable:
+        """
+        Forward pass for element-wise addition.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            x: The first input `Variable`.
+            y: The second input `Variable`.
+
+        Returns:
+            A new `Variable` instance representing the result of the addition, \
+            with appropriately aggregated [`data`][afnio.Variable.data], \
+            [`role`][afnio.Variable.role], and \
+            [`requires_grad`][afnio.Variable.requires_grad] attributes.
+
+        Raises:
+            TypeError: If either input is not an instance
+                of [`Variable`][afnio.Variable].
+            TypeError: If addition between the input types is not allowed.
+            ValueError: If a scalar [`data`][afnio.Variable.data] is added
+                to a list[`data`][afnio.Variable.data].
+            ValueError: If list [`data`][afnio.Variable.data] fields
+                have mismatched lengths.
+        """
         raise NotImplementedError(
             "Add.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -71,6 +100,29 @@ class Add(Function):
     def backward(
         ctx, grad_output: Variable
     ) -> Tuple[Optional[Variable], Optional[Variable]]:
+        """
+        Backward pass for elementwise addition.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][afnio.autodiff.function.Function.forward] pass.
+            grad_output: The gradient of the output `Variable` with respect to
+                the forward output.
+
+        Returns:
+            grad_x: The gradient of the output w.r.t. the first input `Variable`
+                if it requires gradients, otherwise `None`.
+            grad_y: The gradient of the output w.r.t. the second input `Variable`
+                if it requires gradients, otherwise `None`.
+
+        Raises:
+            TypeError: If `grad_output` is not an instance
+                of [`Variable`][afnio.Variable].
+        """
         raise NotImplementedError(
             "Add.backward is implemented on the server. "
             "Client-side execution is not supported."
