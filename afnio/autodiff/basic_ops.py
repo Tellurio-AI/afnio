@@ -111,7 +111,7 @@ class Add(Function):
             ctx: Context object containing saved information from the
                 [`forward`][afnio.autodiff.function.Function.forward] pass.
             grad_output: The gradient of the output `Variable` with respect to
-                the forward output.
+                the output of the `forward()` method.
 
         Returns:
             grad_x: The gradient of the output w.r.t. the first input `Variable`
@@ -187,6 +187,31 @@ class Sum(Function):
 
     @staticmethod
     def forward(ctx, x: List[Variable]) -> Variable:
+        """
+        Forward pass for summation.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            x: A list of `Variable` instances to be summed.
+
+        Returns:
+            A new `Variable` instance representing the result of the summation, \
+            with appropriately aggregated [`data`][afnio.Variable.data], \
+            [`role`][afnio.Variable.role], and \
+            [`requires_grad`][afnio.Variable.requires_grad] attributes.
+
+        Raises:
+            TypeError: If any element in `x` is not an instance
+                of [`Variable`][afnio.Variable] or a sequence
+                of [`Variable`][afnio.Variable] instances, or if addition between
+                the [`data`][afnio.Variable.data] types is not allowed.
+        """
         raise NotImplementedError(
             "Sum.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -194,6 +219,28 @@ class Sum(Function):
 
     @staticmethod
     def backward(ctx, grad_output: Variable) -> Tuple[Optional[Variable], ...]:
+        """
+        Backward pass for summation.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][afnio.autodiff.function.Function.forward] pass.
+            grad_output: The gradient of the output `Variable` with respect to
+                the output of the `forward()` method.
+
+        Returns:
+            A tuple of gradients corresponding to each input `Variable` in the same
+            order as the inputs to `forward()`. Each gradient is a `Variable` if the
+            corresponding input requires gradients, otherwise `None`.
+
+        Raises:
+            TypeError: If `grad_output` is not an instance
+                of [`Variable`][afnio.Variable].
+        """
         raise NotImplementedError(
             "Sum.backward is implemented on the server. "
             "Client-side execution is not supported."
@@ -269,6 +316,36 @@ class Split(Function):
         sep: Optional[Union[str, Variable]] = None,
         maxsplit: Optional[Union[int, Variable]] = -1,
     ) -> Tuple[Variable]:
+        """
+        Forward pass for splitting a `Variable`.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            x: The input `Variable` to be split.
+            sep: The delimiter to use for splitting the string. If `None`, splits on
+                whitespace. Can be a string or a `Variable` containing a string.
+            maxsplit: The maximum number of splits to perform. If `-1`, there is no
+                limit on the number of splits. Can be an integer or a `Variable`
+                containing an integer.
+
+        Returns:
+            A tuple of `Variable` instances resulting from the split operation, \
+            each with appropriately assigned [`data`][afnio.Variable.data], \
+            [`role`][afnio.Variable.role], and \
+            [`requires_grad`][afnio.Variable.requires_grad] attributes.
+
+        Raises:
+            TypeError: If `x` is not an instance of [`Variable`][afnio.Variable] which
+            [`data`][afnio.Variable.data] attribute is a string or a list of strings,
+            or if `sep` is not a string or `Variable` containing a string,
+            or if `maxsplit` is not an integer or `Variable` containing an integer.
+        """
         raise NotImplementedError(
             "Split.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -278,6 +355,32 @@ class Split(Function):
     #       method using a LM (ideally a small and fast SLM)
     @staticmethod
     def backward(ctx, *grad_outputs: Variable) -> Tuple[Optional[Variable], None, None]:
+        """
+        Backward pass for splitting a `Variable`.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][afnio.autodiff.function.Function.forward] pass.
+            grad_outputs: A variable number of gradients corresponding to each split
+                output `Variable` with respect to the output of the `forward()` method.
+
+        Returns:
+            grad_input: The gradient of the output w.r.t. the input `Variable` if it
+                requires gradients, otherwise `None`. The feedback from all split parts
+                is combined and propagated back to the original input `Variable`.
+            None: Placeholder for the `sep` argument, which does not require a gradient.
+            None: Placeholder for the `maxsplit` argument, which does not require
+                a gradient.
+
+        Raises:
+            TypeError: If any element in `x` is not an instance
+                of [`Variable`][afnio.Variable] or a sequence
+                of [`Variable`][afnio.Variable] instances.
+        """
         raise NotImplementedError(
             "Split.backward is implemented on the server. "
             "Client-side execution is not supported."
