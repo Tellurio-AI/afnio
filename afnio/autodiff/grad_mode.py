@@ -7,12 +7,35 @@ _grad_enabled.enabled = True  # By default, gradients are enabled
 
 
 def is_grad_enabled() -> bool:
-    """Check whether gradients are currently enabled."""
+    """
+    Check whether grad mode is currently enabled.
+
+    Returns:
+        `True` if grad mode is currently enabled, `False` otherwise.
+    """
     return getattr(_grad_enabled, "enabled", True)
 
 
 def set_grad_enabled(mode: bool):
-    """Set the global state of gradient tracking."""
+    """
+    Set the global state of gradient calculation on or off.
+
+    `set_grad_enabled` will enable or disable gradients based on its argument `mode`.
+
+    Args:
+        mode: If `True`, enables gradient calculation. If `False`, disables it.
+
+    Examples:
+        >>> x = afnio.Variable("Hello", requires_grad=True)
+        >>> _ = afnio.set_grad_enabled(True)
+        >>> y = x + x
+        >>> y.requires_grad
+        True
+        >>> _ = afnio.set_grad_enabled(False)
+        >>> y = x + x
+        >>> y.requires_grad
+        False
+    """
     _grad_enabled.enabled = mode
 
 
@@ -23,8 +46,8 @@ def no_grad():
     will not track gradients, making them more memory-efficient.
 
     Disabling gradient calculation is useful for inference, when you are sure
-    that you will not call :meth:`Variable.backward()`. It will reduce memory
-    consumption for computations that would otherwise have `requires_grad=True`.
+    that you will not call [`Variable.backward()`][..Variable.backward]. It will reduce
+    memory consumption for computations that would otherwise have `requires_grad=True`.
 
     In this mode, the result of every computation will have
     `requires_grad=False`, even when the inputs have `requires_grad=True`.
@@ -37,27 +60,27 @@ def no_grad():
 
     Also functions as a decorator.
 
-    Example::
-        >>> x = hf.Variable("abc", role="variable", requires_grad=True)
-        >>> with hf.no_grad():
+    Examples:
+        >>> x = afnio.Variable("abc", role="variable", requires_grad=True)
+        >>> with afnio.no_grad():
         ...     y = x + x
         >>> y.requires_grad
         False
-        >>> @hf.no_grad()
+        >>> @afnio.no_grad()
         ... def doubler(x):
         ...     return x + x
         >>> z = doubler(x)
         >>> z.requires_grad
         False
-        >>> @hf.no_grad
+        >>> @afnio.no_grad()
         ... def tripler(x):
         ...     return x + x + x
         >>> z = tripler(x)
         >>> z.requires_grad
         False
         >>> # factory function exception
-        >>> with hf.no_grad():
-        ...     a = hf.cognitive.Parameter("xyz")
+        >>> with afnio.no_grad():
+        ...     a = afnio.cognitive.Parameter("xyz")
         >>> a.requires_grad
         True
     """
