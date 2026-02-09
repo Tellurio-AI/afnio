@@ -23,6 +23,11 @@ DOCS_SRC_DIR = DOCS_DIR / "src"
 OUT_ROOT = DOCS_SRC_DIR / "api"  # where generated pages go
 NAV_TOML_PATH = DOCS_DIR / "nav.generated.toml"
 
+# Exact module names (dotted import path) to skip
+SKIP_MODULES: set[str] = {
+    "afnio.autodiff.config",
+}
+
 
 Node = dict[str, Any]
 
@@ -174,7 +179,6 @@ def main() -> None:
         # nav path should be relative to OUT_ROOT
         href = (Path("api") / doc_path).as_posix()
         nav_parts = parts if parts == (SRC.name,) else (SRC.name,) + parts
-        nav[nav_parts] = href
 
         # build full import identifier prefixed with package name
         if parts and parts[0] != SRC.name:
@@ -182,11 +186,19 @@ def main() -> None:
         else:
             identifier = ".".join(parts)
 
+        # Skip explicit modules listed in SKIP_MODULES (don't add nav entry)
+        if identifier in SKIP_MODULES:
+            print(f"Skipping explicitly-listed module {identifier}")
+            continue
+
         full_doc_path.parent.mkdir(parents=True, exist_ok=True)
         full_doc_path.write_text(
             f"# `{identifier}`\n\n::: {identifier}\n",
             encoding="utf-8",
         )
+
+        # only add nav entry for non-skipped modules
+        nav[nav_parts] = href
 
         print(f"Generated {full_doc_path.relative_to(DOCS_SRC_DIR)}")
 
