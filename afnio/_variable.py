@@ -122,13 +122,13 @@ class Variable:
         requires_grad: bool = False,
     ):
         """
-        Initializes a Variable instance.
+        Initializes a `Variable` instance.
 
         Args:
             data: The raw data for the variable, which can be a scalar string or number,
                 or a sequence of such scalars.
             role: A specific description of the role of the variable in the agent that
-                provides context to the [Optimizer][...optim.optimizer.Optimizer].
+                provides context to the [`Optimizer`][...optim.optimizer.Optimizer].
             requires_grad: Whether to track operations for automatic differentiation
                 and compute gradients.
         """
