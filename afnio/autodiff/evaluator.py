@@ -372,9 +372,9 @@ class LMJudgeEvaluator(Function):
     a list of strings, or a [`Variable`][afnio.Variable]. Similarly, the `inputs`
     dictionary can include strings, lists of strings, or [`Variable`][afnio.Variable]s.
     Each [`Variable`][afnio.Variable] passed as an input argument can have either
-    a scalar or a list `.data` field, supporting both individual samples and batch
-    processing. For batch processing, the lengths of `prediction`, `target`, and any
-    batched `inputs` must match.
+    a scalar or a list [`data`][afnio.Variable.data] field, supporting both individual
+    samples and batch processing. For batch processing, the lengths of `prediction`,
+    `target`, and any batched `inputs` must match.
 
     The `success_fn` parameter is a user-defined function that returns `True` when
     all predictions evaluated by the LM as Judge are considered successful, and `False`
@@ -496,7 +496,7 @@ class LMJudgeEvaluator(Function):
         Args:
             ctx: Context object used to save information for [`backward`][..backward]
                 computation.
-            forward_model_client: An instance of LM model client used for the forward
+            forward_model_client: The LM model client used for the forward
                 pass evaluation.
             messages (List[Dict[str, List[Variable]]]): A list of messages that compose
                 the prompt/context for the LM. Each message is a dictionary with a
@@ -516,8 +516,8 @@ class LMJudgeEvaluator(Function):
                 values, which can be strings or `Variable` instances. These values
                 will be used to populate the placeholders in the `messages` content
                 before sending the prompt to the LM. For example, if a message
-                `"content"` field contains the placeholder `{prediction}`, the `inputs`
-                dictionary should have a key `"prediction"` with the value to substitute
+                `"content"` field contains the placeholder `{color}`, the `inputs`
+                dictionary should have a key `"color"` with the value to substitute
                 in the prompt. Optional if there are no placeholders in the messages or
                 if all placeholders are directly related to `prediction` and `target`.
             success_fn: A user-defined function that takes the list of scores returned
@@ -583,16 +583,16 @@ class LMJudgeEvaluator(Function):
             None (None): Placeholder for the `forward_model_client` argument of
                 `forward()`, which does not require a gradient.
             grad_messages (Tuple[Optional[Variable], ...]): A tuple of gradients for the
-                `messages` input of `forward()`, where each gradient corresponds to the
-                respective message variable. If `eval_mode` is `True`, this will be a
-                tuple of `None` values, indicating that no gradients are computed for
+                `messages` argument of `forward()`, where each gradient corresponds to
+                the respective message variable. If `eval_mode` is `True`, this will be
+                a tuple of `None` values, indicating that no gradients are computed for
                 the messages in this mode.
             grad_prediction (Optional[Variable]): The gradient for the `prediction`
-                input `Variable` of `forward()`, or `None` if `eval_mode` is `False`.
+                argument `Variable` of `forward()`, or `None` if `eval_mode` is `False`.
             None (None): Placeholder for the `target` argument of `forward()`,
                 which does not require a gradient.
             grad_inputs (Tuple[Optional[Variable], ...]): A tuple of gradients for the
-                `inputs` of `forward()`, where each gradient corresponds to the
+                `inputs` argument of `forward()`, where each gradient corresponds to the
                 respective input variable. If `eval_mode` is `True`, this will be a
                 tuple of `None` values, indicating that no gradients are computed for
                 the inputs in this mode.
