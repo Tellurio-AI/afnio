@@ -34,7 +34,6 @@ class LMJudgeEvaluator(Module):
     max tokens, and seed.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> from afnio.models.openai import OpenAI
         >>> from afnio import set_backward_model_client
@@ -47,21 +46,21 @@ class LMJudgeEvaluator(Module):
         ...         self.judge = cog.LMJudgeEvaluator()
         ...     def forward(self, fwd_model, messages, prediction, target, inputs, **completion_args):
         ...         return self.judge(fwd_model, messages, prediction, target, inputs, **completion_args)
-        >>> task = Variable(
+        >>> task = afnio.Variable(
         ...     "Evaluate if the translation is {metric}.",
         ...     role="evaluation task",
         ...     requires_grad=True
         ... )
-        >>> format = Variable(
+        >>> format = afnio.Variable(
         ...     "Provide 'score' (true/false) and 'explanation' in JSON.",
         ...     role="output format"
         ... )
-        >>> metric = Variable(["accurate", "accurate"], role="metric")
-        >>> user = Variable(
+        >>> metric = afnio.Variable(["accurate", "accurate"], role="metric")
+        >>> user = afnio.Variable(
         ...     "<PREDICTION>{prediction}</PREDICTION><TARGET>{target}</TARGET>",
         ..      role="user query"
         ... )
-        >>> prediction = Variable(
+        >>> prediction = afnio.Variable(
         ...     ["Hola Mundo", "Salve a tutti"],
         ...     role="translated text",
         ...     requires_grad=True

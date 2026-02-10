@@ -18,7 +18,6 @@ class ExactMatchEvaluator(Module):
     and an `explanation` describing the evaluation result.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> from afnio import set_backward_model_client
         >>> set_backward_model_client("openai/gpt-4o")

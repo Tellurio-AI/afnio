@@ -24,7 +24,6 @@ class DeterministicEvaluator(Module):
     `score` and an `explanation`, both as `Variable` instances.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> from afnio import set_backward_model_client
         >>> set_backward_model_client("openai/gpt-4o")

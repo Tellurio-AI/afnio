@@ -21,7 +21,6 @@ class ChatCompletion(Module):
     parameters such as temperature, maximum tokens, and seed.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> from afnio.models.openai import OpenAI
         >>> from afnio import set_backward_model_client

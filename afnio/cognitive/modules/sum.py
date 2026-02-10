@@ -19,7 +19,6 @@ class Sum(Module):
         This module does not have any trainable parameters.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> class Summation(cog.Module):
         ...     def __init__(self):

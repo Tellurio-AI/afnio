@@ -18,7 +18,6 @@ class Add(Module):
         This module does not have any trainable parameters.
 
     Examples:
-        >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> class Addition(cog.Module):
         ...     def __init__(self):
