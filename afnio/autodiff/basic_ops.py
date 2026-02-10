@@ -109,7 +109,7 @@ class Add(Function):
 
         Args:
             ctx: Context object containing saved information from the
-                [`forward`][afnio.autodiff.function.Function.forward] pass.
+                [`forward`][..forward] pass.
             grad_output: The gradient of the output `Variable` with respect to
                 the output of the `forward()` method.
 
@@ -228,14 +228,15 @@ class Sum(Function):
 
         Args:
             ctx: Context object containing saved information from the
-                [`forward`][afnio.autodiff.function.Function.forward] pass.
+                [`forward`][..forward] pass.
             grad_output: The gradient of the output `Variable` with respect to
                 the output of the `forward()` method.
 
         Returns:
-            A tuple of gradients corresponding to each input `Variable` in the same
-            order as the inputs to `forward()`. Each gradient is a `Variable` if the
-            corresponding input requires gradients, otherwise `None`.
+            grad_inputs: A tuple of gradients corresponding to each input `Variable`
+                in the same order as the inputs to `forward()`. Each gradient is a
+                `Variable` if the corresponding input requires gradients,
+                otherwise `None`.
 
         Raises:
             TypeError: If `grad_output` is not an instance
@@ -364,7 +365,7 @@ class Split(Function):
 
         Args:
             ctx: Context object containing saved information from the
-                [`forward`][afnio.autodiff.function.Function.forward] pass.
+                [`forward`][..forward] pass.
             grad_outputs: A variable number of gradients corresponding to each split
                 output `Variable` with respect to the output of the `forward()` method.
 
