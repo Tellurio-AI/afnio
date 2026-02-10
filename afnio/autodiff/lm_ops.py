@@ -141,6 +141,10 @@ class ChatCompletion(Function):
                 response to the input messages, and the `requires_grad` field will \
                 be set to `True` if any of the input `Variable` objects in `messages` \
                 require gradients, otherwise `False`.
+
+        Raises:
+            TypeError: If the types of `forward_model_client`, `messages`,
+                or `inputs` are not as expected.
         """
         raise NotImplementedError(
             "ChatCompletion.forward is implemented on the server. "
