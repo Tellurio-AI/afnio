@@ -103,6 +103,55 @@ class DeterministicEvaluator(Function):
         reduction_fn: Optional[Callable[[List[Any]], Any]],
         reduction_fn_purpose: Optional[Union[str, Variable]],
     ) -> Tuple[Variable, Variable]:
+        """
+        Forward pass for the deterministic evaluator function.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            prediction: The predicted variable to evaluate, which can have scalar or
+                list [`data`][afnio.Variable.data] (supporting both individual and
+                batch processing).
+            target: The target (ground truth) to compare against, which can be a string,
+                a list of strings, or a `Variable`.
+            eval_fn: A user-defined function that takes a prediction and a target
+                and returns a list of scores for each sample. If `target` is a
+                [`Variable`][afnio.Variable], the function should compare the
+                [`data`][afnio.Variable.data] fields of `prediction` and `target`.
+            eval_fn_purpose: A brief description of the purpose of `eval_fn`,
+                used by the autodiff engine to generate the explanations.
+            success_fn: A user-defined function that takes the list of scores returned
+                by `eval_fn` and returns `True` if all predictions are considered
+                successful, or `False` otherwise.
+            reduction_fn: An optional function to aggregate scores across a batch of
+                predictions and targets. If `None`, no aggregation is applied.
+            reduction_fn_purpose: A brief description of the purpose of `reduction_fn`,
+                used by the autodiff engine to generate explanations. Required if
+                `reduction_fn` is provided.
+
+        Returns:
+            score: A variable containing the evaluation score(s),
+                or their aggregation if `reduction_fn` is provided.
+            explanation: A variable containing the explanation(s) of the evaluation,
+                or their aggregation if `reduction_fn` is provided.
+
+        Raises:
+            TypeError: If the types of `prediction`, `target`, `eval_fn`,
+                `eval_fn_purpose`, `success_fn`, `reduction_fn`,
+                or `reduction_fn_purpose` are not as expected.
+            ValueError: If the lengths of `prediction.data` and `target` (or
+                `target.data`, when `target` is a `Variable`) do not match when
+                both are lists, or if `eval_fn_purpose` (or `eval_fn_purpose.data`)
+                is an empty string, or if `reduction_fn_purpose` (or
+                `reduction_fn_purpose.data`) is an empty string,
+                or if the number of scores returned by `eval_fn`
+                does not match the number of samples in the batch.
+        """
         raise NotImplementedError(
             "DeterministicEvaluator.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -112,6 +161,43 @@ class DeterministicEvaluator(Function):
     def backward(
         ctx, score_grad_output: Variable, explanation_grad_output: Variable
     ) -> Tuple[Variable, None, None, None]:
+        """
+        Backward pass for the deterministic evaluator function.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][..forward] pass.
+            score_grad_output: The gradient of the `score` `Variable` w.r.t.
+                the output of the `forward()` method.
+            explanation_grad_output: The gradient of the `explanation` `Variable` w.r.t.
+                the output of the `forward()` method.
+
+        Returns:
+            grad_prediction: The gradient for the `prediction` input `Variable`
+                of `forward()`.
+            None (None): Placeholder for the `target` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `eval_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `eval_fn_purpose` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `success_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn_purpose` argument of
+                `forward()`, which does not require a gradient.
+
+        Raises:
+            RuntimeError: If the LM response to generate the gradients cannot be parsed
+                as valid JSON after the maximum number of retries.
+            ValueError: If the number of gradients returned by the LM does not match the
+                expected number (1 in this case).
+        """
         raise NotImplementedError(
             "DeterministicEvaluator.backward is implemented on the server. "
             "Client-side execution is not supported."
@@ -189,6 +275,42 @@ class ExactMatchEvaluator(Function):
         reduction_fn: Optional[Callable[[List[Any]], Any]] = sum,
         reduction_fn_purpose: Optional[Union[str, Variable]] = "summation",
     ) -> Tuple[Variable, Variable]:
+        """
+        Forward pass for the exact match evaluator function.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            prediction: The predicted variable to evaluate, which can have scalar or
+                list [`data`][afnio.Variable.data] (supporting both individual and
+                batch processing).
+            target: The target (ground truth) to compare against, which can be a string,
+                a list of strings, or a `Variable`.
+            reduction_fn: An optional function to aggregate scores across a batch of
+                predictions and targets. If `None`, no aggregation is applied.
+            reduction_fn_purpose: A brief description of the purpose of `reduction_fn`,
+                used by the autodiff engine to generate explanations. Required if
+                `reduction_fn` is provided.
+
+        Returns:
+            score: A variable containing the evaluation score(s),
+                or their aggregation if `reduction_fn` is provided.
+            explanation: A variable containing the explanation(s) of the evaluation,
+                or their aggregation if `reduction_fn` is provided.
+
+        Raises:
+            TypeError: If the types of `prediction`, `target`, `reduction_fn`,
+                or `reduction_fn_purpose` are not as expected.
+            ValueError: If the lengths of `prediction.data` and `target` (or
+                `target.data`, when `target` is a `Variable`) do not match when
+                both are lists, or if `reduction_fn_purpose` (or
+                `reduction_fn_purpose.data`) is an empty string.
+        """
         raise NotImplementedError(
             "ExactMatchEvaluator.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -198,6 +320,31 @@ class ExactMatchEvaluator(Function):
     def backward(
         ctx, score_grad_output: Variable, explanation_grad_output: Variable
     ) -> Tuple[Variable, None]:
+        """
+        Backward pass for the exact match evaluator function.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][..forward] pass.
+            score_grad_output: The gradient of the `score` `Variable` w.r.t.
+                the output of the `forward()` method.
+            explanation_grad_output: The gradient of the `explanation` `Variable` w.r.t.
+                the output of the `forward()` method.
+
+        Returns:
+            grad_prediction: The gradient for the `prediction` input `Variable`
+                of `forward()`.
+            None (None): Placeholder for the `target` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn_purpose` argument of
+                `forward()`, which does not require a gradient.
+        """
         raise NotImplementedError(
             "ExactMatchEvaluator.backward is implemented on the server. "
             "Client-side execution is not supported."
@@ -338,6 +485,76 @@ class LMJudgeEvaluator(Function):
         eval_mode: Union[bool, Variable] = True,
         **completion_args,
     ) -> Tuple[Variable, Variable]:
+        """
+        Forward pass for the LM Judge evaluator function.
+
+        Warning:
+            This method is invoked by
+            [`apply()`][afnio.autodiff.function.Function.apply]
+            and should not be called directly.
+
+        Args:
+            ctx: Context object used to save information for [`backward`][..backward]
+                computation.
+            forward_model_client: An instance of LM model client used for the forward
+                pass evaluation.
+            messages (List[Dict[str, List[Variable]]]): A list of messages that compose
+                the prompt/context for the LM. Each message is a dictionary with a
+                `"role"` (e.g., `"system"`, `"user"`, `"assistant"`) and a `"content"`
+                field, which is a list of `Variable` objects. The `Variable` objects in
+                the `"content"` can contain placeholders (e.g., `{prediction}`,
+                `{target}`) that will be populated with the corresponding values
+                from the `inputs` dictionary.
+            prediction: The predicted variable to evaluate, which can have scalar or
+                list [`data`][afnio.Variable.data] (supporting both individual and
+                batch processing).
+            target: The target (ground truth) to compare against, which can be a string,
+                a list of strings, or a `Variable`. Optional if the evaluation does not
+                require a target and only relies on the correctness of the LM Judge's
+                assessment of the `prediction`.
+            inputs: A dictionary mapping placeholder names to their corresponding
+                values, which can be strings or `Variable` instances. These values
+                will be used to populate the placeholders in the `messages` content
+                before sending the prompt to the LM. For example, if a message
+                `"content"` field contains the placeholder `{prediction}`, the `inputs`
+                dictionary should have a key `"prediction"` with the value to substitute
+                in the prompt. Optional if there are no placeholders in the messages or
+                if all placeholders are directly related to `prediction` and `target`.
+            success_fn: A user-defined function that takes the list of scores returned
+                by the LM Judge and returns `True` if all predictions are considered
+                successful, or `False` otherwise.
+            reduction_fn: An optional function to aggregate scores across a batch of
+                predictions and targets. If `None`, no aggregation is applied.
+            reduction_fn_purpose: A brief description of the purpose of `reduction_fn`,
+                used by the autodiff engine to generate explanations. Required if
+                `reduction_fn` is provided.
+            eval_mode: Indicates the evaluation mode. If `True`, the `backward` pass
+                will compute gradients for the `prediction` variable only. If `False`,
+                the `backward` pass will compute gradients for the `messages` and
+                `inputs`, allowing optimization of the evaluator itself or alignment
+                with human evaluation datasets.
+            **completion_args: Additional keyword arguments to pass to the LM model
+                client's `chat` method, such as temperature, max tokens, or seed values,
+                to customize the LLM's behavior during the evaluation.
+
+        Returns:
+            score: A variable containing the evaluation score(s),
+                or their aggregation if `reduction_fn` is provided.
+            explanation: A variable containing the explanation(s) of the evaluation,
+                or their aggregation if `reduction_fn` is provided.
+
+        Raises:
+            RuntimeError: If the LM response to generate the evaluation `score` and
+                `explanation` cannot be parsed as valid JSON.
+            TypeError: If the types of `forward_model_client`, `messages`, `prediction`,
+                `target`, `inputs`, `success_fn`, `reduction_fn`,
+                `reduction_fn_purpose`, or `eval_mode` are not as expected.
+            ValueError: If the lengths of `prediction.data` and `target` (or
+                `target.data`, when `target` is a `Variable`) do not match when both are
+                lists, or if `reduction_fn_purpose` (or `reduction_fn_purpose.data`) is
+                an empty string, or if `inputs` contains keys that conflict with
+                `prediction` or `target`.
+        """
         raise NotImplementedError(
             "LMJudgeEvaluator.forward is implemented on the server. "
             "Client-side execution is not supported."
@@ -347,6 +564,55 @@ class LMJudgeEvaluator(Function):
     def backward(
         ctx, score_grad_output: Variable, explanation_grad_output: Variable
     ) -> Tuple[Optional[Variable], ...]:
+        """
+        Backward pass for the LM Judge evaluator function.
+
+        Warning:
+            This method is invoked by the autodiff engine
+            and should not be called directly.
+
+        Args:
+            ctx: Context object containing saved information from the
+                [`forward`][..forward] pass.
+            score_grad_output: The gradient of the `score` `Variable` w.r.t.
+                the output of the `forward()` method.
+            explanation_grad_output: The gradient of the `explanation` `Variable` w.r.t.
+                the output of the `forward()` method.
+
+        Returns:
+            None (None): Placeholder for the `forward_model_client` argument of
+                `forward()`, which does not require a gradient.
+            grad_messages (Tuple[Optional[Variable], ...]): A tuple of gradients for the
+                `messages` input of `forward()`, where each gradient corresponds to the
+                respective message variable. If `eval_mode` is `True`, this will be a
+                tuple of `None` values, indicating that no gradients are computed for
+                the messages in this mode.
+            grad_prediction (Optional[Variable]): The gradient for the `prediction`
+                input `Variable` of `forward()`, or `None` if `eval_mode` is `False`.
+            None (None): Placeholder for the `target` argument of `forward()`,
+                which does not require a gradient.
+            grad_inputs (Tuple[Optional[Variable], ...]): A tuple of gradients for the
+                `inputs` of `forward()`, where each gradient corresponds to the
+                respective input variable. If `eval_mode` is `True`, this will be a
+                tuple of `None` values, indicating that no gradients are computed for
+                the inputs in this mode.
+            None (None): Placeholder for the `success_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn` argument of `forward()`,
+                which does not require a gradient.
+            None (None): Placeholder for the `reduction_fn_purpose` argument of
+                `forward()`, which does not require a gradient.
+            None (None): Placeholder for the `eval_mode` argument of `forward()`,
+                which does not require a gradient.
+            None (Tuple[None, ...]): Placeholder for any additional completion arguments
+                passed to `forward()`, which do not require gradients.
+
+        Raises:
+            RuntimeError: If the LM response to generate the gradients cannot be parsed
+                as valid JSON after the maximum number of retries.
+            ValueError: If the number of gradients returned by the LM does not match the
+                expected number based on the evaluation mode.
+        """
         raise NotImplementedError(
             "LMJudgeEvaluator.backward is implemented on the server. "
             "Client-side execution is not supported."
