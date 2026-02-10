@@ -10,14 +10,15 @@ class Split(Module):
     """
     Splits a single input Variable into multiple output Variables.
 
-    This module utilizes the `Split` operation from `afnio.autodiff.basic_ops`.
-    It supports string data types, splitting the string data of the input Variable
-    based on a specified delimiter and an optional maximum number of splits.
+    This module utilizes the [`Split`][afnio.autodiff.basic_ops.Split] operation
+    from `afnio.autodiff.basic_ops`. It supports string data types, splitting the string
+    data of the input Variable based on a specified delimiter and an optional maximum
+    number of splits.
 
     Note:
         This module does not have any trainable parameters.
 
-    Example:
+    Examples:
         >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> class Splitter(cog.Module):
@@ -35,11 +36,14 @@ class Split(Module):
         ['split part 0 of sentence', 'split part 1 of sentence']
 
     Raises:
-        TypeError: If the input is not an instance of `Variable`.
-        TypeError: If the input Variable's data is not a string.
+        TypeError: If `x` is not an instance of [`Variable`][afnio.Variable] which
+            [`data`][afnio.Variable.data] attribute is a string or a list of strings,
+            or if `sep` is not a string or `Variable` containing a string,
+            or if `maxsplit` is not an integer or `Variable` containing an integer.
 
     See Also:
-        :class:`afnio.autodiff.basic_ops.Split` for the underlying operation.
+        [`afnio.autodiff.basic_ops.Split`][afnio.autodiff.basic_ops.Split]
+        for the underlying operation.
     """
 
     sep: Optional[Union[str, Variable]]
@@ -57,6 +61,33 @@ class Split(Module):
         sep: Optional[Union[str, Variable]] = None,
         maxsplit: Optional[Union[int, Variable]] = -1,
     ) -> List[Variable]:
+        """
+        Forward pass for splitting a `Variable`.
+
+        Warning:
+            Users should not call this method directly. Instead, they should call the
+            module instance itself, which will internally invoke this `forward` method.
+
+        Args:
+            x: The input `Variable` to be split.
+            sep: The delimiter to use for splitting the string. If `None`, splits on
+                whitespace. Can be a string or a `Variable` containing a string.
+            maxsplit: The maximum number of splits to perform. If `-1`, there is no
+                limit on the number of splits. Can be an integer or a `Variable`
+                containing an integer.
+
+        Returns:
+            A tuple of `Variable` instances resulting from the split operation, \
+            each with appropriately assigned [`data`][afnio.Variable.data], \
+            [`role`][afnio.Variable.role], and \
+            [`requires_grad`][afnio.Variable.requires_grad] attributes.
+
+        Raises:
+            TypeError: If `x` is not an instance of [`Variable`][afnio.Variable] which
+                [`data`][afnio.Variable.data] attribute is a string or a list of
+                strings, or if `sep` is not a string or `Variable` containing a string,
+                or if `maxsplit` is not an integer or `Variable` containing an integer.
+        """
         self.sep = (
             None
             if sep is None

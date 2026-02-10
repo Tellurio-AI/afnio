@@ -10,15 +10,15 @@ class Sum(Module):
     """
     Aggregates a list of input Variables into a single output Variable.
 
-    This module utilizes the `Sum` operation from `afnio.autodiff.basic_ops`.
-    It supports both numerical (int, float) and string data types. For numerical data,
-    it computes the sum. For string data, it concatenates the values and wraps
-    each in `<ITEM></ITEM>` tags.
+    This module utilizes the [`Sum`][afnio.autodiff.basic_ops.Sum] operation from
+    `afnio.autodiff.basic_ops`. It supports both numerical (int, float) and string data
+    types. For numerical data, it computes the sum. For string data, it concatenates
+    the values and wraps each in `<ITEM></ITEM>` tags.
 
     Note:
         This module does not have any trainable parameters.
 
-    Example:
+    Examples:
         >>> import afnio as hf
         >>> from afnio import cognitive as cog
         >>> class Summation(cog.Module):
@@ -38,16 +38,42 @@ class Sum(Module):
         'input1 and input2 and input3'
 
     Raises:
-        TypeError: If any input is not an instance of `Variable`.
+        TypeError: If any element in `x` is not an instance of
+            [`Variable`][afnio.Variable] or a sequence of [`Variable`][afnio.Variable]
+            instances, or if addition between the [`data`][afnio.Variable.data] types
+            is not allowed.
 
     See Also:
-        :class:`afnio.autodiff.basic_ops.Sum` for the underlying operation.
+        [`afnio.autodiff.basic_ops.Sum`][afnio.autodiff.basic_ops.Sum]
+        for the underlying operation.
     """
 
     def __init__(self):
         super().__init__()
 
     def forward(self, x: List[Variable]) -> Variable:
+        """
+        Forward pass for summation.
+
+        Warning:
+            Users should not call this method directly. Instead, they should call the
+            module instance itself, which will internally invoke this `forward` method.
+
+        Args:
+            x: A list of `Variable` instances to be summed.
+
+        Returns:
+            A new `Variable` instance representing the result of the summation, \
+            with appropriately aggregated [`data`][afnio.Variable.data], \
+            [`role`][afnio.Variable.role], and \
+            [`requires_grad`][afnio.Variable.requires_grad] attributes.
+
+        Raises:
+            TypeError: If any element in `x` is not an instance
+                of [`Variable`][afnio.Variable] or a sequence
+                of [`Variable`][afnio.Variable] instances, or if addition between
+                the [`data`][afnio.Variable.data] types is not allowed.
+        """
         if not isinstance(x, list) and all(isinstance(y, Variable) for y in x):
             raise TypeError("All inputs must be instances of 'Variable'.")
         return SumOp.apply(x)
