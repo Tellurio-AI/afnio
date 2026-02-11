@@ -12,6 +12,20 @@ from afnio.tellurio._model_registry import get_model
 from afnio.tellurio._variable_registry import get_variable
 
 MultiTurnMessages = List[Dict[str, List[Variable]]]
+"""Type alias for a list of dictionaries representing multi-turn chat messages.
+
+Each message is a mapping with:
+
+- `role`: Sender role (e.g. `"user"`, `"assistant"`, `"system"`).
+- `content`: List of [`Variable`][afnio.Variable] parts representing
+    the message content.
+
+Examples:
+    >>> msgs: MultiTurnMessages = [
+    ...     {"role": "system", "content": [afnio.Variable("You are a helpful assistant.")]},
+    ...     {"role": "user", "content": [afnio.Variable("Hello")]}
+    ... ]
+"""
 
 
 def _validate_typed_sequence(

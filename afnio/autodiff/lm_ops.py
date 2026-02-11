@@ -114,13 +114,12 @@ class ChatCompletion(Function):
                 computation.
             forward_model_client: The LM model client used for generating
                 chat completions.
-            messages (List[Dict[str, List[Variable]]]): A list of messages that compose
-                the prompt/context for the LM. Each message is a dictionary with a
-                `"role"` (e.g., `"system"`, `"user"`, `"assistant"`) and a `"content"`
-                field, which is a list of `Variable` objects. The `Variable` objects in
-                the `"content"` can contain placeholders (e.g., `{prediction}`,
-                `{target}`) that will be populated with the corresponding values
-                from the `inputs` dictionary.
+            messages: A list of messages that compose the prompt/context for the LM.
+                Each message is a dictionary with a `"role"` (e.g., `"system"`,
+                `"user"`, `"assistant"`) and a `"content"` field, which is a list of
+                `Variable` objects. The `Variable` objects in the `"content"` can
+                contain placeholders (e.g., `{prediction}`, `{target}`) that will be
+                populated with the corresponding values from the `inputs` dictionary.
             inputs: A dictionary mapping placeholder names to their corresponding
                 values, which can be strings or `Variable` instances. These values
                 will be used to populate the placeholders in the `messages` content
