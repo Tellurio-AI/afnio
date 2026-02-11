@@ -2,7 +2,7 @@ import logging
 from contextlib import contextmanager
 
 
-class NotebookInfoHandler(logging.Handler):
+class _NotebookInfoHandler(logging.Handler):
     """
     Custom logging handler for Jupyter notebooks that prints INFO-level log messages
     with special formatting and color. Intended to make user-facing messages
@@ -20,7 +20,7 @@ class NotebookInfoHandler(logging.Handler):
         """
         Emit a log record, formatting and coloring specified arguments if provided.
         Only colors arguments specified in the 'colors' attribute of the record.
-        Prints the message with a blue '[afnio]' prefix.
+        Prints the message with a blue `'[afnio]'` prefix.
         """
         msg = self.format(record)
         colors = getattr(record, "colors", {})
@@ -39,12 +39,12 @@ class NotebookInfoHandler(logging.Handler):
         print(f"{self.COLORS['blue']}[afnio]{self.COLORS['reset']} {msg}")
 
 
-def in_notebook():
+def _in_notebook() -> bool:
     """
     Detect if the current Python environment is a Jupyter notebook.
 
     Returns:
-        bool: True if running in a Jupyter notebook, False otherwise.
+        `True` if running in a Jupyter notebook, `False` otherwise.
     """
     try:
         from IPython import get_ipython
@@ -58,14 +58,14 @@ def in_notebook():
 # TODO: Fix notebook behaviour that prints logs in the wrong cell when exception occours
 def configure_logging(verbosity: str = "info"):
     """
-    Configure logging for the afnio library.
+    Configure logging for the `afnio` library.
 
     Sets up logging format and levels for CLI, scripts, and Jupyter notebooks.
     In a notebook, adds a custom handler for INFO-level logs to display
     user-facing messages with color and formatting.
 
     Args:
-        verbosity (str): Logging level as a string ("info", "debug", etc.).
+        verbosity: Logging level as a string (`"info"`, `"debug"`, etc.).
     """
     if not isinstance(verbosity, str):
         raise TypeError("verbosity must be a string like 'info', 'debug', etc.")
@@ -86,8 +86,8 @@ def configure_logging(verbosity: str = "info"):
     logging.getLogger("afnio").setLevel(level)
 
     # Add notebook handler for INFO logs if in notebook
-    if in_notebook() and level == logging.INFO:
-        handler = NotebookInfoHandler()
+    if _in_notebook() and level == logging.INFO:
+        handler = _NotebookInfoHandler()
         handler.setLevel(logging.INFO)
         handler.addFilter(lambda record: record.levelno == logging.INFO)
         logging.getLogger().addHandler(handler)
@@ -111,20 +111,20 @@ def configure_logging(verbosity: str = "info"):
                 return record.levelno != logging.INFO
 
         for h in logging.getLogger().handlers:
-            if not isinstance(h, NotebookInfoHandler):
+            if not isinstance(h, _NotebookInfoHandler):
                 h.addFilter(NoInfoFilter())
 
 
 @contextmanager
-def set_logger_level(logger_name, level):
+def set_logger_level(logger_name: str, level: int):
     """
     Context manager to temporarily set the logging level for a logger.
 
     Args:
-        logger_name (str): Name of the logger to set the level for.
-        level (int): Logging level to set (e.g., logging.DEBUG, logging.INFO).
+        logger_name: Name of the logger to set the level for.
+        level: Logging level to set (e.g., logging.DEBUG, logging.INFO).
 
-    Example:
+    Examples:
         >>> with set_logger_level("afnio.tellurio.run", logging.WARNING):
         >>>     # code that should log only WARNING and above
     """
