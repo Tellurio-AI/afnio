@@ -119,8 +119,9 @@ def save(
 
     Args:
         obj: The object to be saved.
-        f: A file-like object (must implement write/flush) or a string or
-           `os.PathLike` object containing a file name.
+        f (Union[str, os.PathLike, BinaryIO, IO[bytes]]): A file-like object (must
+            implement write/flush) or a string or `os.PathLike` object containing
+            a file name.
         pickle_protocol: Pickle protocol version.
 
     Note:
@@ -154,8 +155,9 @@ def load(f: FILE_LIKE) -> Any:
     Loads an object from a disk file using zip compression and pickle serialization.
 
     Args:
-        f: A file-like object (must implement `read`) or a string or `os.PathLike`
-            object containing a file name.
+        f (Union[str, os.PathLike, BinaryIO, IO[bytes]]): A file-like object (must
+            implement `read`) or a string or `os.PathLike` object containing
+            a file name.
 
     Returns:
         The deserialized object.
