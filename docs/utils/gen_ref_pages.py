@@ -27,6 +27,7 @@ NAV_TOML_PATH = DOCS_DIR / "nav.generated.toml"
 SKIP_MODULES: set[str] = {
     "afnio.autodiff.config",
     "afnio.autodiff.utils",
+    "afnio.models.model_registry",
 }
 
 
