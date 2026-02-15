@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from typing import Optional
 
 import httpx
 import keyring
@@ -48,7 +49,7 @@ def save_username(username: str) -> None:
         json.dump(config, f, indent=2)
 
 
-def load_username() -> str | None:
+def load_username() -> Optional[str]:
     """Loads the username from a JSON configuration file.
 
     This function reads the JSON file at the specified path and retrieves the username
