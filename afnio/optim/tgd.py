@@ -73,9 +73,10 @@ class TGD(Optimizer):
     meta-prompts (`messages`), `constraints`, and `momentum`—to be applied
     consistently across groups.
 
-    References:
-        - *TextGrad: Automatic Differentiation via Large Language Models*
-          https://arxiv.org/abs/2406.07496
+    **References:**
+
+    - *TextGrad: Automatic Differentiation via Large Language Models*
+        [https://arxiv.org/abs/2406.07496](https://arxiv.org/abs/2406.07496)
     """
 
     def __init__(

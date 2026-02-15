@@ -25,19 +25,13 @@ class TREC(Dataset):
     classes, 894 TREC 8 and TREC 9 questions, and also 500 questions from TREC 10 which
     serves as the test set. These questions were manually labeled.
 
-    ``TREC`` provides a stratified train set and validation set, ensuring that both
+    `TREC` provides a stratified train set and validation set, ensuring that both
     splits maintain the same class distribution proportions as in the original dataset.
 
-    Args:
-        task (str, optional): Defines the classes to classify between
-            ``["coarse", "fine"]``. Defaults to None.
-        split (str, optional): The dataset split in ``["train", "val", "test"]``.
-            Defaults to None.
-        validation_split (Optional[float], optional): Float between 0 and 1. Fraction
-            of the training data to be used as validation data. Defaults to 0.0.
-        root (Union[str, Path], optional): Root directory of dataset where
-            ``TREC/raw/train_5500.label`` and  ``TREC/raw/TREC_10.label`` exist.
-            Defaults to None.
+    **References:**
+
+    - *TREC Question Classification Dataset*
+        [https://cogcomp.seas.upenn.edu/Data/QA/QC/](https://cogcomp.seas.upenn.edu/Data/QA/QC/)
     """
 
     mirrors = ["https://cogcomp.seas.upenn.edu/Data/QA/QC/"]
@@ -56,6 +50,16 @@ class TREC(Dataset):
         validation_split: Optional[float] = 0.0,
         root: Union[str, Path] = None,
     ) -> None:
+        """Initializes the `TREC` dataset.
+
+        Args:
+            task: Defines the classes to classify between `["coarse", "fine"]`. If
+            split: The dataset split in `["train", "val", "test"]`.
+            validation_split: Float between `0` and `1`. Fraction of the training data
+                to be used as validation data.
+            root: Root directory of dataset where `TREC/raw/train_5500.label` and
+                `TREC/raw/TREC_10.label` exist.
+        """
         if task not in {"coarse", "fine"}:
             raise ValueError(
                 f"TREC Dataset: expected classification task in ['coarse', 'fine'], "
@@ -81,7 +85,7 @@ class TREC(Dataset):
         self.split = split
         self.root = root
 
-        self.download()
+        self._download()
 
         if split == "train":
             (self.data, self.targets), (_, _) = self._load_train_and_val_data(
@@ -96,7 +100,27 @@ class TREC(Dataset):
         else:
             self.data, self.targets = None, None
 
-    def __getitem__(self, index) -> Tuple[str, str]:
+    def __getitem__(self, index) -> Tuple[str, Tuple[str, str]]:
+        """Fetches a data sample `(question, (fine_label, coarse_label))`
+        for a given `index`.
+
+        Args:
+            index: The index of the data sample to fetch.
+
+        Returns:
+            A tuple containing the input `question` and a tuple of output labels \
+            `(fine_label, coarse_label)` (see below note for more details).
+
+        Note:
+            The return value is a tuple of the form
+            `(question, (fine_label, coarse_label))` where:
+
+            - `question` is a string containing the text of the question.
+            - `fine_label` is a string containing the fine-grained class label
+                for the question (e.g., `"DESC:manner"`, `"ABBR:exp"`, etc.).
+            - `coarse_label` is a string containing the coarse-grained class label
+                for the question (e.g., `"DESC"`, `"ABBR"`, etc.).
+        """
         return self.data[index], self.targets[index]
 
     def __len__(self):
@@ -145,7 +169,7 @@ class TREC(Dataset):
             for url, _ in self.resources
         )
 
-    def download(self) -> None:
+    def _download(self) -> None:
         """Download the TREC data if it doesn't exist already."""
 
         if self._check_exists():
@@ -253,7 +277,7 @@ class TREC(Dataset):
 
 
 # TODO: Remove this class when TREC validation set is balanced and useful
-class TRECTmp(Dataset):
+class _TRECTmp(Dataset):
     mirrors = ["https://cogcomp.seas.upenn.edu/Data/QA/QC/"]
 
     resources = [
@@ -295,7 +319,7 @@ class TRECTmp(Dataset):
         self.split = split
         self.root = root
 
-        self.download()
+        self._download()
 
         if split == "train":
             self.data, self.targets = self._load_train_data()
@@ -310,7 +334,7 @@ class TRECTmp(Dataset):
         else:
             self.data, self.targets = None, None
 
-    def __getitem__(self, index) -> Tuple[str, str]:
+    def __getitem__(self, index) -> Tuple[str, Tuple[str, str]]:
         return self.data[index], self.targets[index]
 
     def __len__(self):
@@ -359,7 +383,7 @@ class TRECTmp(Dataset):
             for url, _ in self.resources
         )
 
-    def download(self) -> None:
+    def _download(self) -> None:
         """Download the TREC data if it doesn't exist already."""
 
         if self._check_exists():
