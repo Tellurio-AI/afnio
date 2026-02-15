@@ -1,10 +1,5 @@
 # Projects (Tellurio Studio)
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).
-See [Logging in to Afnio Backend](login) for details.
-```
-
 On [Tellurio Studio](https://platform.tellurio.ai/) the top-level unit is an
 **Organization**. An Organization contains multiple Projects; Projects in turn
 group Runs, artifacts, and collaborators so teams can manage experiments, share
@@ -16,9 +11,28 @@ Why use Projects:
 - Share experiments with teammates by adding project members.
 - Manage visibility and access control for reproducibility and collaboration.
 
-```{note}
-Billing is handled at the Organization level — usage (Runs, optimization hours,
-storage, etc.) is billed to the parent Organization.
+!!! note
+
+    Billing is handled at the Organization level — usage (Runs, optimization hours,
+    storage, etc.) is billed to the parent Organization.
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
 ```
 
 ---
@@ -27,21 +41,21 @@ storage, etc.) is billed to the parent Organization.
 
 You can create and manage projects from the [Tellurio Studio](https://platform.tellurio.ai/)
 UI (**Projects → Create new Project**) or programmatically via
-[`afnio.tellurio.project`](../../generated/afnio.tellurio.project) helpers.
+[`afnio.tellurio.project`](../api/afnio/tellurio/project) helpers.
 
-```{note}
-[`afnio.tellurio`](../../generated/afnio.tellurio) is the client module you use
-to interact with [Tellurio Studio](https://platform.tellurio.ai/): login, create
-or retrieve [Projects](#creating-and-managing-projects), create
-[Runs](runs_and_experiments.md#creating-a-run), log metrics, and upload artifacts.
-```
+!!! note
+
+    [`afnio.tellurio`](../api/afnio/tellurio) is the client module you use
+    to interact with [Tellurio Studio](https://platform.tellurio.ai/): login, create
+    or retrieve [Projects](#creating-and-managing-projects), create
+    [Runs](runs_and_experiments.md#creating-a-run), log metrics, and upload artifacts.
 
 `te.init(...)` (see [Runs and Experiments](runs_and_experiments)) will
-automatically create a [`Project`](../../generated/afnio.tellurio.project) if it does
+automatically create a [`Project`](../api/afnio/tellurio/project/#afnio.tellurio.project.Project) if it does
 not exist; when auto-creating, Afnio uses a conservative default visibility
 (`RESTRICTED`). If you need a different visibility, or want to invite members to the
 project, create the project explicitly in the web UI or via the
-[`afnio.tellurio.project`](../../generated/afnio.tellurio.project) APIs before
+[`afnio.tellurio.project`](../api/afnio/tellurio/project) APIs before
 creating your [Run](runs_and_experiments.md#creating-a-run).
 
 **Example: create a project programmatically**
@@ -96,7 +110,7 @@ collaboration or sharing:
 
 ### Project Members and Collaboration
 
-Project members are users explicitly added to a [`Project`](../../generated/afnio.tellurio.project)
+Project members are users explicitly added to a [`Project`](../api/afnio/tellurio/project/#afnio.tellurio.project.Project)
 via the [Tellurio Studio](https://platform.tellurio.ai/) web UI
 (**Projects → [Your Project] → Overview → Members → Add new Member**).
 Members can be granted read and write access according to the project's visibility
@@ -106,12 +120,12 @@ logs, and artifacts without making experiments public.
 ### Recommended Workflow:
 
 - Create or select a Project for your experiments.
-- Use `te.init(...)` or the [`afnio.tellurio`](../../generated/afnio.tellurio) helpers
+- Use `te.init(...)` or the [`afnio.tellurio`](../api/afnio/tellurio) helpers
   to start [Runs](runs_and_experiments.md#creating-a-run) within that project so logs,
   costs, and artifacts are associated automatically.
 - When you need fine-grained control (team onboarding, public release), manage
   visibility and members in the [Tellurio Studio](https://platform.tellurio.ai/) UI
-  or via the [`afnio.tellurio.project`](../../generated/afnio.tellurio.project) API.
+  or via the [`afnio.tellurio.project`](../api/afnio/tellurio/project) API.
 
 ---
 

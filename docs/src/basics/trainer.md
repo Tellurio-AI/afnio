@@ -1,14 +1,29 @@
 # Trainer
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
-```
+!!! tip
 
-```{tip}
-For full control over every training and evaluation step, use a manual optimization loop as shown in [Optimization Loop](optimization_loop). For most workflows, however, `Trainer` is the fastest and easiest way to train and evaluate agents in Afnio.
-```
+    For full control over every training and evaluation step, use a manual optimization loop as shown in [Optimization Loop](optimization_loop). For most workflows, however, `Trainer` is the fastest and easiest way to train and evaluate agents in Afnio.
 
 Afnio’s `Trainer` module provides a high-level interface for training, validating, and testing agents. It automates many aspects of the optimization loop, including experiment tracking, metric logging, checkpointing, and cost monitoring. If you want to get started quickly and focus on agent design rather than boilerplate training code, `Trainer` is the recommended approach.
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 
@@ -199,8 +214,6 @@ Consent [yes/always/no]: always
 
 To work with `Trainer`, your agent (which should extend `cog.Module`) must implement the following methods:
 
-<div style="font-size: 0.75em;">
-
 | Method                              | Purpose                                 | Input                                                  | Output/Return Value                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------- | --------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `training_step(batch, batch_idx)`   | Defines logic for each training batch   | A `batch` of training data and its index `batch_idx`   | <ul style="padding-left:0.5em;"><li>Dict with keys like `"loss"` and `"accuracy"`, where:<ul><li>`"loss"` is a tuple `(score, explanation)` of `afnio.Variable` objects</li><li>`"accuracy"` is a numeric value</li></ul></li><li>Or, a tuple `(score, explanation)` of `afnio.Variable` objects representing the loss</li></ul> |
@@ -208,12 +221,10 @@ To work with `Trainer`, your agent (which should extend `cog.Module`) must imple
 | `test_step(batch, batch_idx)`       | Defines logic for each test batch       | A `batch` of test data and its index `batch_idx`       | Same format as `training_step`                                                                                                                                                                                                                                                                                                   |
 | `configure_optimizers`              | Returns optimizer(s) for training       | None                                                   | Optimizer instance(s), e.g., `afnio.optim.TGD`                                                                                                                                                                                                                                                                                   |
 
-</div>
+!!! tip
 
-```{tip}
-- The `batch` input is typically a tuple `(X, y)` or a dictionary, depending on your `DataLoader`.
-- The `"loss"` output must be a tuple of two `afnio.Variable` objects: the numeric score and the explanation (used for gradients).
-```
+    - The `batch` input is typically a tuple `(X, y)` or a dictionary, depending on your `DataLoader`.
+    - The `"loss"` output must be a tuple of two `afnio.Variable` objects: the numeric score and the explanation (used for gradients).
 
 ---
 
@@ -259,9 +270,9 @@ Testing
 [Test] 68/68 ━━━━━━━━━━━━━━━━━━━━ 0:00:07 tot_cost: $0.0024  - test_loss: 17.3333 - test_accuracy: 0.6818
 ```
 
-```{note}
-In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
-```
+!!! note
+
+    In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
 
 ### Train & Validate (`trainer.fit`)
 

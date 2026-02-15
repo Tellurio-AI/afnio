@@ -1,14 +1,10 @@
 # Optimization Loop
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
-```
+!!! tip
 
-```{tip}
-Afnio lets you build custom training, validation, and test loops for full control over your agent’s optimization process.
-However, if you prefer a ready-made solution, Afnio provides the [`Trainer`](../../generated/afnio.trainer) class, which handles standard training, validation, and testing routines out of the box.
-If you want to get started quickly, see [Trainer](trainer) for details and usage examples.
-```
+    Afnio lets you build custom training, validation, and test loops for full control over your agent’s optimization process.
+    However, if you prefer a ready-made solution, Afnio provides the [`Trainer`](../api/afnio/trainer) class, which handles standard training, validation, and testing routines out of the box.
+    If you want to get started quickly, see [Trainer](trainer) for details and usage examples.
 
 Training an AI agent or workflow is an iterative process: in each iteration, the agent makes a guess about the output, calculates the error in its guess (loss), collects feedback with respect to its parameters (see [Automatic Differentiation](automatic_differentiation)), and optimizes these parameters to improve future predictions. In Afnio, this means iteratively refining parameters—such as prompts, templates, or logic—based on feedback from evaluators or loss functions to better achieve your desired outcomes.
 
@@ -18,6 +14,25 @@ A typical optimization loop in Afnio consists of:
 - **Evaluation:** Outputs are compared to ground truth or assessed by evaluators, producing scores and semantic feedback (gradients).
 - **Backward Pass:** Semantic feedback is backpropagated through the computational graph to accumulate gradients for learnable parameters.
 - **Parameter Update:** The optimizer uses accumulated gradients to update parameters, improving the agent’s performance.
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 
@@ -220,9 +235,9 @@ To compute the loss, you make a prediction using your agent and compare it to th
 
 Common evaluators (used as loss functions) include:
 
-- [`cog.ExactMatchEvaluator`](../../generated/afnio.cognitive.modules.exact_match_evaluator): for classification tasks.
-- [`cog.DeterministicEvaluator`](../../generated/afnio.cognitive.modules.deterministic_evaluator): for custom deterministic criteria.
-- [`cog.LMJudgeEvaluator`](../../generated/afnio.cognitive.modules.lm_judge_evaluator): for semantic or qualitative evaluation.
+- [`cog.ExactMatchEvaluator`](../api/afnio/cognitive/modules/exact_match_evaluator): for classification tasks.
+- [`cog.DeterministicEvaluator`](../api/afnio/cognitive/modules/deterministic_evaluator): for custom deterministic criteria.
+- [`cog.LMJudgeEvaluator`](../api/afnio/cognitive/modules/lm_judge_evaluator): for semantic or qualitative evaluation.
 
 **Example: Initializing an evaluator for loss calculation**
 
@@ -234,7 +249,7 @@ loss_fn = cog.ExactMatchEvaluator()
 ### Optimizer
 
 Optimization is the process of updating agent parameters to minimize error and improve performance during training. In Afnio, optimization logic is encapsulated in the `optimizer` object, which manages how parameters are adjusted based on feedback.  
-For example, [`afnio.optim.TGD`](../../generated/afnio.optim) uses [Textual Gradient Descent](https://arxiv.org/abs/2406.07496) to rewrite prompts using language model feedback.
+For example, [`afnio.optim.TGD`](../api/afnio/optim/tgd/#afnio.optim.tgd.TGD) uses [Textual Gradient Descent](https://arxiv.org/abs/2406.07496) to rewrite prompts using language model feedback.
 
 To initialize the optimizer, you register the agent’s parameters to be trained and specify relevant hyperparameters and constraints.
 
@@ -380,9 +395,9 @@ def test_loop(dataloader, agent, loss_fn):
 
 Below is a full example showing how to combine the training and testing loops for agent optimization in Afnio:
 
-```{tip}
-For a simpler way to run training and testing loops, track more metrics, and monitor granular LM costs, see the [Trainer](trainer) page. The Trainer class automates these routines and provides additional features for experiment tracking.
-```
+!!! tip
+
+    For a simpler way to run training and testing loops, track more metrics, and monitor granular LM costs, see the [Trainer](trainer) page. The Trainer class automates these routines and provides additional features for experiment tracking.
 
 ```python
 loss_fn = cog.ExactMatchEvaluator()
@@ -455,9 +470,9 @@ Test Error:
 Done!
 ```
 
-```{note}
-In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
-```
+!!! note
+
+    In Afnio, the backward (optimization) graph is constructed on the remote Afnio backend (hosted on [Tellurio Studio](https://platform.tellurio.ai/)) and is available only when an active [Run](runs_and_experiments) exists. Therefore, perform backpropagation and gradient generation inside a Run created with `te.init(...)`. You can create a Run as a context manager (`with te.init("your-username", "project"):`), or by calling `run = te.init("your-username", "project")` and later `run.finish()`. Only call `.backward()` after the Run is active. See [Runs and Experiments](runs_and_experiments) for details.
 
 ---
 

@@ -13,7 +13,7 @@ NumPy arrays, you’ll find Afnio Variables intuitive. If not, follow along!
 
 ## Login
 
-Before running any code, ensure you are logged in to the Afnio backend. See 
+Before running any code, ensure you are logged in to the Afnio backend. See
 [Logging in to Afnio Backend](login) for other authentication options.
 
 ```bash
@@ -63,10 +63,10 @@ part of it—during optimization.
 
 !!! note
 
-    In Afnio, a "gradient" is semantic feedback—such as a suggestion to improve a 
-    prompt, a correction, or insights about edge cases in your training set—that is 
-    backpropagated through your workflow. Unlike deep learning, where gradients are 
-    numeric values, Afnio gradients are meaningful language or structured data that 
+    In Afnio, a "gradient" is semantic feedback—such as a suggestion to improve a
+    prompt, a correction, or insights about edge cases in your training set—that is
+    backpropagated through your workflow. Unlike deep learning, where gradients are
+    numeric values, Afnio gradients are meaningful language or structured data that
     guide agent improvement.
 
 ```python
@@ -135,8 +135,8 @@ differentiation. Operations are organized into macro categories:
   feedback, and semantic evaluation. These are useful for measuring agent performance
   and collecting feedback.
 
-See the [Functional API](../../generated/afnio.cognitive.functional) and
-[Modular API](../../generated/afnio.cognitive.modules) for a full list of available
+See the [Functional API](../api/afnio/cognitive/functional) and
+[Modular API](../api/afnio/cognitive/modules) for a full list of available
 operations.
 
 If any of the input Variables to an operation has `requires_grad=True`, the result will
@@ -222,12 +222,11 @@ requires_grad: False data: [4, 5, 6]
 ```
 
 !!! note
-    
+
     In Afnio, in-place operations are denoted by a trailing underscore (`_`) in the
     method name (e.g., `copy_`, `requires_grad_`). This signals that the operation
     will modify the variable directly. Use them with care, as they may affect gradient
     tracking and computation history.
-
 
 ```python
 # In-place copy
