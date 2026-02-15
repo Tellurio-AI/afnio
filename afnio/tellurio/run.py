@@ -20,7 +20,15 @@ logger = logging.getLogger(__name__)
 
 class RunStatus(Enum):
     """
-    Represents the status of a Tellurio Run.
+    Represents the status of a Tellurio [`Run`][..Run].
+
+    It can be one of the following values:
+
+    - `"RUNNING"`: The Run is active and accepting logs, metrics, and artifacts.
+    - `"COMPLETED"`: The run has completed successfully without any errors.
+    - `"CRASHED"`: The run has crashed due to an unhandled exception or error.
+    - `"FAILED"`: A safeguard/intermediate failure state used when a Run
+        was left unfinished or superseded.
     """
 
     RUNNING = "RUNNING"
@@ -30,7 +38,12 @@ class RunStatus(Enum):
 
 
 class RunOrg:
-    """Represents a Tellurio Run Organization."""
+    """Represents a Tellurio [`Run`][..Run]'s Organization.
+
+    Each [`Run`][..Run] belongs to a [`Project`][afnio.tellurio.project.Project],
+    and each [`Project`][afnio.tellurio.project.Project] belongs to a namespace,
+    which can be either an Organization or a User (personal Organization).
+    """
 
     def __init__(self, slug: str):
         self.slug = slug
@@ -41,7 +54,11 @@ class RunOrg:
 
 class RunProject:
     """
-    Represents a Tellurio Run Project.
+    Represents a Tellurio [`Run`][..Run]'s Project.
+
+    Each [`Run`][..Run] belongs to a [`Project`][afnio.tellurio.project.Project],
+    and each [`Project`][afnio.tellurio.project.Project] belongs to a namespace,
+    which can be either an Organization or a User (personal Organization).
     """
 
     def __init__(self, uuid: str, display_name: str, slug: str):
@@ -55,7 +72,9 @@ class RunProject:
 
 class RunUser:
     """
-    Represents a Tellurio Run User.
+    Represents a Tellurio [`Run`][..Run]'s User.
+
+    Each [`Run`][..Run] is associated with a user who created it.
     """
 
     def __init__(self, uuid: str, username: str, slug: str):
@@ -69,7 +88,17 @@ class RunUser:
 
 class Run:
     """
-    Represents a Tellurio Run.
+    Represents a Tellurio `Run`.
+
+    Each [`Run`][.] belongs to a [`Project`][afnio.tellurio.project.Project],
+    and each [`Project`][afnio.tellurio.project.Project] belongs to a namespace,
+    which can be either an Organization or a User (personal Organization).
+
+    A [`Run`][.] represents a single execution or experiment of an AI agent or
+    workflow, that you want to track and log metrics for. It provides methods to log
+    metrics and artifacts, and to mark the `Run` as completed or crashed. It can also
+    be used as a context manager to automatically handle completion
+    and crashing based on exceptions.
     """
 
     def __init__(
@@ -105,13 +134,13 @@ class Run:
         client: Optional[TellurioClient] = None,
         status: Optional[RunStatus] = RunStatus.COMPLETED,
     ):
-        """
-        Marks the run as COMPLETED on the server by sending a PATCH request,
+        """Marks the run as `"COMPLETED"` on the server by sending a PATCH request,
         and clears the active run UUID.
 
         Args:
-            client (TellurioClient, optional): The client to use for the request.
-                If not provided, the default client will be used.
+            client: The client to use for the request. If not provided,
+                the default client will be used.
+            status: The [`RunStatus`][...RunStatus] to set for the run.
 
         Raises:
             Exception: If the PATCH request fails.
@@ -161,15 +190,14 @@ class Run:
         step: Optional[int] = None,
         client: Optional[TellurioClient] = None,
     ):
-        """
-        Log a metric for this run.
+        """Log a metric for this run.
 
         Args:
-            name (str): Name of the metric.
-            value (Any): Value of the metric. Can be any type that is JSON serializable.
-            step (int, optional): Step number. If not provided, the backend will
-                auto-compute it.
-            client (TellurioClient, optional): The client to use for the request.
+            name: Name of the metric.
+            value: Value of the metric. Can be any type that is JSON serializable.
+            step: Step number. If not provided, the backend will auto-compute it.
+            client: The client to use for the request. If not provided,
+                the default client will be used.
         """
         client = client or get_default_clients()[0]
 
@@ -204,17 +232,18 @@ class Run:
             raise
 
     def __enter__(self):
-        """
-        Enter the runtime context related to this object.
+        """Enter the runtime context related to this object.
+
         Returns self so it can be used as a context manager.
         """
         _register_safeguard(self)
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """
-        Exit the runtime context and finish the run.
-        If an exception occurred, you may want to set status to CRASHED in the future.
+        """Exit the runtime context and finish the run.
+
+        If an exception occurred, you may want to set status to `"CRASHED"`
+        in the future.
         """
         status = RunStatus.CRASHED if exc_type else RunStatus.COMPLETED
         self.finish(status=status)
@@ -228,25 +257,28 @@ def init(
     status: Optional[RunStatus] = RunStatus.RUNNING,
     client: Optional[TellurioClient] = None,
 ) -> Run:
-    """
-    Initializes a new Tellurio Run.
+    """Initializes a new Tellurio [`Run`][afnio.tellurio.run.Run].
 
     Args:
-        namespace_slug (str): The namespace slug where the project resides. It can be
+        namespace_slug: The namespace slug where the project resides. It can be
           either an organization slug or a user slug.
-        project_display_name (str): The display name of the project. This will be used
+        project_display_name: The display name of the project. This will be used
             to retrive or create the project through its slugified version.
-        name (str, optional): The name of the run. If not provided, a random name is
+        name: The name of the run. If not provided, a random name is
             generated (e.g., "brave_pasta_123"). If the name is provided but already
             exists, an incremental number is appended to the name (e.g., "test_run_1",
             "test_run_2").
-        description (str, optional): A description of the run.
-        status (str): The status of the run (default: "RUNNING").
-        client (TellurioClient, optional): An instance of TellurioClient. If not
-          provided, the default client will be used.
+        description: A description of the run.
+        status: The status of the run (default: "RUNNING").
+        client: An instance of TellurioClient. If not provided,
+            the default client will be used.
 
     Returns:
-        Run: A Run object representing the created run.
+        A Run object representing the created run.
+
+    Raises:
+        Exception: If there is an error during the API requests to create the run or
+            retrieve/create the [`Project`][afnio.tellurio.project.Project].
     """
     client = client or get_default_clients()[0]
 

@@ -9,23 +9,22 @@ _active_run = None
 
 
 def set_active_run(run: "Run"):
-    """
-    Sets the active run globally.
+    """Sets the active [`Run`][afnio.tellurio.run.Run] globally.
 
     Args:
-        run (Run): The Run instance to set as active.
+        run: The Run instance to set as active.
     """
     global _active_run
     _active_run = run
 
 
 def get_active_run() -> "Run":
-    """
-    Gets the active run.
-    If no active run is set, it raises an exception.
+    """Gets the active [`Run`][afnio.tellurio.run.Run].
+
+    If no active [`Run`][afnio.tellurio.run.Run] is set, it raises an exception.
 
     Returns:
-        Run: The currently active Run instance.
+        The currently active Run instance.
     """
     global _active_run
     if _active_run is None:

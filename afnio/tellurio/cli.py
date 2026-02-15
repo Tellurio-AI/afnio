@@ -2,20 +2,20 @@ import os
 
 import click
 import keyring
+from traitlets import Any
 
 from afnio.logging_config import configure_logging
 from afnio.tellurio import login as module_login
 from afnio.tellurio.client import InvalidAPIKeyError, load_username
 
 
-def afnio_echo(message, *args, fg=None, **kwargs):
-    """
-    Print a message to the console with a specific prefix.
+def afnio_echo(message: str, *args: Any, fg: str = None, **kwargs: Any):
+    """Print a message to the console with a specific prefix.
 
     Args:
-        message (str): The message to print.
+        message: The message to print.
         *args: Additional arguments to pass to click.secho.
-        fg (str): The foreground color for the message.
+        fg: The foreground color for the message.
         **kwargs: Additional keyword arguments to pass to click.secho.
     """
     prefix = click.style("[afnio] ", fg="blue")
@@ -34,7 +34,13 @@ def afnio_echo(message, *args, fg=None, **kwargs):
     help="Set the logging verbosity level.",
 )
 def cli(verbosity):
-    """Tellurio CLI Tool"""
+    """Command-line interface for `afnio`.
+
+    This CLI provides commands to authenticate with the
+    [Tellurio Studio](https://platform.tellurio.ai/) platform and manage
+    local configuration. Global options such as logging verbosity
+    apply to all subcommands.
+    """
     configure_logging(verbosity)
 
 
@@ -43,19 +49,22 @@ def cli(verbosity):
 @click.option(
     "--relogin", is_flag=True, help="Force a re-login and request a new API key."
 )
-def login(api_key, relogin):
-    """
-    Log in to Tellurio using an API key.
+def login(api_key: str = None, relogin: bool = False):
+    """Log in to Tellurio using an API key.
 
     This command allows you to authenticate with the Tellurio platform using
     your API key. If the API key is already stored in the system's keyring,
     it will be used automatically without prompting the user.
 
     Args:
-        api_key (str): The user's API key for authentication.
+        api_key: The user's API key for authentication.
+        relogin: If `True`, forces a re-login and requires a new API key.
 
-    Returns:
-        None
+    Raises:
+        afnio.tellurio.client.InvalidAPIKeyError: If the API key is invalid.
+        RuntimeError: If the WebSocket connection fails after successful authentication.
+        ValueError: If the API key is not provided during re-login.
+        Exception: For any other unexpected errors during login.
     """
     username = load_username()
     service_name = os.getenv("KEYRING_SERVICE_NAME", "Tellurio")

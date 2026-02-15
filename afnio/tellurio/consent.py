@@ -9,9 +9,10 @@ RESET = "\033[0m"
 
 
 def check_consent():
-    """
-    Check if the user has consented to share their API key with the Tellurio server.
-    This function checks the environment variable ALLOW_API_KEY_SHARING, the local
+    """Check if the user has consented to share their API key with the
+    [Tellurio Studio](https://platform.tellurio.ai/) server.
+
+    This function checks the environment variable `ALLOW_API_KEY_SHARING`, the local
     configuration file, and prompts the user for consent if necessary.
 
     Raises:
