@@ -52,20 +52,19 @@ INITIAL_USAGE = {
 
 
 class Omit:
-    """In certain situations you need to be able to represent a case where a default value has
-    to be explicitly removed and `None` is not an appropriate substitute, for example:
+    """In certain situations you need to be able to represent a case where a default
+    value has to be explicitly removed and `None` is not an appropriate substitute.
 
-    .. code-block:: python
-
-        # as the default `Content-Type` header is `application/json` that will be sent
-        client.post("/upload/files", files={"file": b"my raw file content"})
-
-        # you can't explicitly override the header as it has to be dynamically generated
-        # to look something like: 'multipart/form-data; boundary=0d8382fcf5f8c3be01ca2e11002d2983'
-        client.post(..., headers={"Content-Type": "multipart/form-data"})
-
-        # instead you can remove the default `application/json` header by passing Omit
-        client.post(..., headers={"Content-Type": Omit()})
+    Examples:
+        >>> # as the default `Content-Type` header is `application/json` that will be sent
+        >>> client.post("/upload/files", files={"file": b"my raw file content"})
+        >>>
+        >>> # you can't explicitly override the header as it has to be dynamically generated
+        >>> # to look something like: 'multipart/form-data; boundary=0d8382fcf5f8c3be01ca2e11002d2983'
+        >>> client.post(..., headers={"Content-Type": "multipart/form-data"})
+        >>>
+        >>> # instead you can remove the default `application/json` header by passing Omit
+        >>> client.post(..., headers={"Content-Type": Omit()})
     """  # noqa: E501
 
     def __bool__(self) -> Literal[False]:
@@ -107,6 +106,20 @@ class OpenAI(
         default_query: Optional[Mapping[str, object]] = None,
         http_client: Optional[httpx.Client] = None,
     ):
+        """Initialize the OpenAI client.
+
+        Args:
+            api_key: The API key for authentication.
+            organization: The organization ID.
+            project: The project ID.
+            base_url: The base URL for the API.
+            websocket_base_url: The base URL for the WebSocket.
+            timeout: The timeout for requests.
+            max_retries: The maximum number of retries for requests.
+            default_headers: Default headers for requests.
+            default_query: Default query parameters for requests.
+            http_client: The HTTP client instance.
+        """
         usage = copy.deepcopy(INITIAL_USAGE)  # Ensure a fresh copy
 
         # Validate and build config
@@ -149,11 +162,10 @@ class OpenAI(
         Synchronous method to generate a completion for the given prompt.
 
         Args:
-            prompt (str): The input text for which the model should generate
-              a completion.
+            prompt: The input text for which the model should generate a completion.
 
         Returns:
-            str: A string containing the generated completion.
+            A string containing the generated completion.
         """
         raise NotImplementedError
 
@@ -455,6 +467,11 @@ class OpenAI(
           extra_body: Add additional JSON properties to the request
 
           timeout: Override the client-level default timeout for this request, in seconds
+
+        Returns:
+          The generated chat completion content. If `response_format` is used, \
+          the format of the returned content will depend on the specified format. \
+          Otherwise, this will return a string containing the generated completion.
         """  # noqa: E501
         # TODO: handle `n > 1`` that returns multiple completions
         if isinstance(n, int) and n > 1:
@@ -513,12 +530,11 @@ class OpenAI(
         Synchronous method to generate embeddings for the given input texts.
 
         Args:
-            input (List[str]): A list of input strings for which embeddings
-              should be generated.
+            input: A list of input strings for which embeddings should be generated.
 
         Returns:
-            List[List[float]]: A list of embeddings, where each embedding is represented
-              as a list of floats corresponding to the input strings.
+            A list of embeddings, where each embedding is represented \
+            as a list of floats corresponding to the input strings.
         """
         raise NotImplementedError
 
@@ -526,7 +542,7 @@ class OpenAI(
         """Updates the internal usage counters with values from a new API response.
 
         Args:
-            usage (CompletionUsage): The usage object returned by the OpenAI API.
+            usage: The usage object returned by the OpenAI API.
             model_name (str, optional): The name of the model for which the usage
                 is being updated. If None, cost is copied from usage if available.
         """
@@ -607,6 +623,20 @@ class AsyncOpenAI(
         default_query: Optional[Mapping[str, object]] = None,
         http_client: Optional[httpx.AsyncClient] = None,
     ):
+        """Initialize the OpenAI asynchronous client.
+
+        Args:
+            api_key: The API key for authentication.
+            organization: The organization ID.
+            project: The project ID.
+            base_url: The base URL for the API.
+            websocket_base_url: The base URL for the WebSocket.
+            timeout: The timeout for requests.
+            max_retries: The maximum number of retries for requests.
+            default_headers: Default headers for requests.
+            default_query: Default query parameters for requests.
+            http_client: The HTTP client instance.
+        """
         usage = copy.deepcopy(INITIAL_USAGE)  # Ensure a fresh copy
 
         # Validate and build config
@@ -649,11 +679,10 @@ class AsyncOpenAI(
         Asynchronous method to generate a completion for the given prompt.
 
         Args:
-            prompt (str): The input text for which the model should generate
-              a completion.
+            prompt: The input text for which the model should generate a completion.
 
         Returns:
-            str: A string containing the generated completion.
+            A string containing the generated completion.
         """
         raise NotImplementedError
 
@@ -955,6 +984,11 @@ class AsyncOpenAI(
           extra_body: Add additional JSON properties to the request
 
           timeout: Override the client-level default timeout for this request, in seconds
+
+        Returns:
+          The generated chat completion content. If `response_format` is used, \
+          the format of the returned content will depend on the specified format. \
+          Otherwise, this will return a string containing the generated completion.
         """  # noqa: E501
         # TODO: handle `n > 1`` that returns multiple completions
         if isinstance(n, int) and n > 1:
@@ -1013,12 +1047,12 @@ class AsyncOpenAI(
         Asynchronous method to generate embeddings for the given input texts.
 
         Args:
-            input (List[str]): A list of input strings for which embeddings
+            input: A list of input strings for which embeddings
               should be generated.
 
         Returns:
-            List[List[float]]: A list of embeddings, where each embedding is represented
-              as a list of floats corresponding to the input strings.
+            A list of embeddings, where each embedding is represented \
+            as a list of floats corresponding to the input strings.
         """
         raise NotImplementedError
 
@@ -1026,7 +1060,7 @@ class AsyncOpenAI(
         """Updates the internal usage counters with values from a new API response.
 
         Args:
-            usage (CompletionUsage): The usage object returned by the OpenAI API.
+            usage: The usage object returned by the OpenAI API.
             model_name (str, optional): The name of the model for which the usage
                 is being updated. If None, cost is copied from usage if available.
         """

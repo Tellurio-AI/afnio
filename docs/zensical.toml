@@ -1,0 +1,139 @@
+[project]
+# ----------------------------------------------------------------------
+# Project metadata
+# ----------------------------------------------------------------------
+site_name = "Afnio"
+site_url = "https://docs.afnio.ai"
+site_description = "Afnio Documentation: Agentic flows in Python with automatic prompt optimization. Build, tune, and orchestrate LLM-based systems with a single SDK."
+site_author = "Tellurio Inc."
+copyright = "&copy; Copyright 2026, Tellurio Inc. and Afnio contributors. Licensed under the GNU Affero General Public License v3 (AGPLv3). "
+
+# ----------------------------------------------------------------------
+# Repository
+# ----------------------------------------------------------------------
+repo_url = "https://github.com/Tellurio-AI/afnio"
+repo_name = "Tellurio-AI/afnio"
+
+# ----------------------------------------------------------------------
+# Build & dev settings
+# ----------------------------------------------------------------------
+docs_dir = "src"
+site_dir = "site"
+dev_addr = "localhost:8000"
+
+# ----------------------------------------------------------------------
+# Extra assets
+# ----------------------------------------------------------------------
+extra_css = ["overrides/stylesheets/code_select.css"]
+extra_javascript = ["overrides/javascripts/copy-doctest.js"]
+
+# ----------------------------------------------------------------------
+# Navigation
+# ----------------------------------------------------------------------
+nav = [
+  { "Developer Guide" = [
+    { "Intro to Afnio" = "intro.md" },
+    { "Install" = "install.md" },
+    { "QuickStart" = "quickstart_tutorial.html" },
+    { "Learn the Basics" = [
+      { "Overview" = "basics/index.md" },
+      { "Quickstart" = "basics/quickstart.md" },
+      { "Login to Afnio Backend" = "basics/login.md" },
+      { "Variables" = "basics/variables.md" },
+      { "Datasets and DataLoaders" = "basics/datasets_and_dataloaders.md" },
+      { "Build the Agent or Workflow" = "basics/build_agent_workflow.md" },
+      { "Automatic Differentiation" = "basics/automatic_differentiation.md" },
+      { "Optimization Loop" = "basics/optimization_loop.md" },
+      { "Trainer" = "basics/trainer.md" },
+      { "Save, Load and Use Agent" = "basics/save_load_use_agent.md" },
+      { "Projects (Tellurio Studio)" = "basics/projects_tellurio_studio.md" },
+      { "Runs and Experiments" = "basics/runs_and_experiments.md" },
+    ] },
+    { "Core Concepts" = "core_concepts.md" },
+  ] },
+  { "API Reference" = [
+    { "afnio" = "api/afnio/index.md" },
+  ] },
+]
+
+# ----------------------------------------------------------------------
+# Markdown extensions
+# ----------------------------------------------------------------------
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.superfences]
+
+# ----------------------------------------------------------------------
+# Theme
+# ----------------------------------------------------------------------
+[project.theme]
+custom_dir = "src/overrides"
+language = "en"
+logo = "overrides/assets/images/afnio-logo-1024x1024.png"
+favicon = "overrides/assets/images/afnio-icon-1024x1024.png"
+features = [
+  "content.code.copy",
+  "navigation.tracking",
+  "navigation.tabs",
+  "navigation.indexes",
+  "navigation.top",
+  "search.highlight",
+  "navigation.footer",
+]
+
+# Palette toggle for automatic mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+# Palette toggle for light mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+# Palette toggle for dark mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+# ----------------------------------------------------------------------
+# Plugins
+# ----------------------------------------------------------------------
+[project.plugins.mkdocstrings.handlers.python]
+inventories = ["https://docs.python.org/3/objects.inv"]
+paths = ["../afnio"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+allow_inspection = true
+show_source = true
+show_root_heading = false
+show_root_members_full_path = true
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+inherited_members = false
+members_order = "source"
+docstring_style = "google"
+modernize_annotations = true
+relative_crossrefs = true
+
+# ----------------------------------------------------------------------
+# Social links
+# ----------------------------------------------------------------------
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/Tellurio-AI/afnio"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/python"
+link = "https://pypi.org/project/afnio/"
+
+# ----------------------------------------------------------------------
+# Extra settings
+# ----------------------------------------------------------------------
+[project.extra]
+generator = false

@@ -15,24 +15,21 @@ or machine learning concepts.
 ## How to Use this Guide
 
 If you're familiar with deep learning frameworks like PyTorch, check out the
-[0. Quickstart](../../quickstart/facility_support_sentiment) first to quickly
-familiarize yourself with Afnio's API.
+[0. Quickstart](quickstart) first to quickly familiarize yourself with Afnio's API.
 
 If you're new to deep learning frameworks, head right into the first section of
 our step-by-step guide: [1. Login to Afnio Backend](login).
 
-```{toctree}
-:maxdepth: 1
-
-0. QuickStart <quickstart>
-1. Login to Afnio Backend <login>
-2. Variables <variables>
-3. Datasets and DataLoaders <datasets_and_dataloaders>
-4. Build the Agent or Workflow <build_agent_workflow>
-5. Automatic Differentiation <automatic_differentiation>
-6. Optimization Loop <optimization_loop>
-7. Trainer <trainer>
-8. Save, Load and Use Agent <save_load_use_agent>
-9. Projects (Tellurio Studio) <projects_tellurio_studio>
-10. Runs and Experiments <runs_and_experiments>
-```
+<ol start="0">
+  <li><a href="quickstart">QuickStart</a></li>
+  <li><a href="login">Login to Afnio Backend</a></li>
+  <li><a href="variables">Variables</a></li>
+  <li><a href="datasets_and_dataloaders">Datasets and DataLoaders</a></li>
+  <li><a href="build_agent_workflow">Build the Agent or Workflow</a></li>
+  <li><a href="automatic_differentiation">Automatic Differentiation</a></li>
+  <li><a href="optimization_loop">Optimization Loop</a></li>
+  <li><a href="trainer">Trainer</a></li>
+  <li><a href="save_load_use_agent">Save, Load and Use Agent</a></li>
+  <li><a href="projects_tellurio_studio">Projects (Tellurio Studio)</a></li>
+  <li><a href="runs_and_experiments">Runs and Experiments</a></li>
+</ol>

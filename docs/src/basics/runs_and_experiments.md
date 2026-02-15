@@ -1,9 +1,8 @@
-# Runs and Experiments
+---
+icon: lucide/flask-conical
+---
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`).
-See [Logging in to Afnio Backend](login) for details.
-```
+# Runs and Experiments
 
 Afnio promotes an explicitly experimental approach to building AI agent
 architectures. The same iterative workflow used for machine learning and
@@ -16,7 +15,7 @@ numeric datasets.
 
 This page explains how Afnio tracks experiments on the [Tellurio Studio](https://platform.tellurio.ai/)
 backend, how Runs are created and finished, and how logs, metrics, and artifacts are
-associated with an active [`Run`](../../generated/afnio.tellurio.run.rst).
+associated with an active [`Run`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run).
 
 **Terminology note:** "Runs" and "Experiments" are used interchangeably and
 refer to the same concept: a tracked execution grouping metadata, metrics,
@@ -24,9 +23,28 @@ costs, and artifacts for a single experiment.
 
 ---
 
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
+
+---
+
 ## What is a Run?
 
-A [`Run`](../../generated/afnio.tellurio.run.rst) represents a single tracked
+A [`Run`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run) represents a single tracked
 execution of your agent or workflow. It groups inputs, outputs, evaluation metrics,
 cost information (LM usage), and artifacts (checkpoints, serialized state) created
 while developing or training an agent.
@@ -48,7 +66,7 @@ while developing or training an agent.
 
 ## Creating a Run
 
-[`afnio.tellurio`](../../generated/afnio.tellurio) is the client module you use
+[`afnio.tellurio`](../api/afnio/tellurio) is the client module you use
 to interact with [Tellurio Studio](https://platform.tellurio.ai/): login, create
 or retrieve [Projects](projects_tellurio_studio.md#creating-and-managing-projects),
 create [Runs](#creating-a-run), log metrics, and upload artifacts.
@@ -57,8 +75,8 @@ Runs are grouped within a Project. See [Projects (Tellurio Studio)](projects_tel
 for details on creating Projects, visibility levels, and membership.
 
 Runs can be created programmatically from Python. The `te.init(...)` function
-constructs or retrieves a [`Project`](../../generated/afnio.tellurio.project) and
-creates a [`Run`](../../generated/afnio.tellurio.run.rst) that becomes the active
+constructs or retrieves a [`Project`](../api/afnio/tellurio/project/#afnio.tellurio.project.Project) and
+creates a [`Run`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run) that becomes the active
 Run for the process. A typical usage pattern looks like this:
 
 ```python
@@ -87,7 +105,7 @@ Running experiment...
 INFO     : Run 'hungry_brownie_557' marked as COMPLETED.
 ```
 
-The `te.init(...)` call returns a [`Run`](../../generated/afnio.tellurio.run.rst)
+The `te.init(...)` call returns a [`Run`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run)
 object and (internally) sets it as the active Run for the current process. Many
 higher-level Afnio utilities will automatically use that active Run to associate
 logs, metrics, and artifacts.
@@ -158,8 +176,8 @@ In practice:
 ## Logging and Tracking
 
 Logs and metrics are the primary way to monitor training and evaluation. The
-[`Run`](../../generated/afnio.tellurio.run.rst) object exposes a simple
-[`.log()`](../../generated/afnio.tellurio.run.rst#afnio.tellurio.run.Run.log)
+[`Run`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run) object exposes a simple
+[`.log()`](../api/afnio/tellurio/run/#afnio.tellurio.run.Run.log)
 method that records scalar values, structured metrics, and step indices. Logged
 values are streamed to [Tellurio Studio](https://platform.tellurio.ai/) as they are
 produced, and associated with the active Run, so you can visualize and compare them

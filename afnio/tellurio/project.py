@@ -10,7 +10,15 @@ logger = logging.getLogger(__name__)
 
 class Project:
     """
-    Represents a Tellurio Project with detailed information.
+    Represents a [Tellurio Studio](https://platform.tellurio.ai/) Project
+    with detailed information.
+
+    A [`Project`][.] represents a workspace for organizing and managing related
+    [`Run`][afnio.tellurio.run.Run]s. Each [`Project`][.] belongs to a namespace,
+    which can be either an Organization or a User (personal Organization).
+    The project contains metadata such as its unique identifier, display name,
+    slug, creation date, last run date, visibility level, and the user's role
+    within the project.
     """
 
     def __init__(
@@ -26,6 +34,24 @@ class Project:
         org_display_name: Optional[str],
         org_slug: Optional[str],
     ):
+        """Initializes a `Project` instance.
+
+        Args:
+            uuid: The unique identifier of the project.
+            display_name: The display name of the project.
+            slug: The slug of the project.
+            date_created: The date and time when the project was created.
+            last_run_date: The date and time of the last [`Run`][afnio.tellurio.run.Run]
+                in the project, or `None` if no runs exist.
+            visibility: The visibility level of the project (e.g., `"RESTRICTED"`,
+                `"TEAM"`, `"PUBLIC"`, `"OPEN"`).
+            role: The user's role in the project (e.g., `"OWNER"`, `"PARTICIPANT"`),
+                or `None` if not applicable.
+            org_uuid: The unique identifier of the organization that owns the project.
+            org_display_name: The display name of the organization that owns
+                the project.
+            org_slug: The slug of the organization that owns the project.
+        """
         self.uuid = uuid
         self.display_name = display_name
         self.slug = slug
@@ -49,19 +75,17 @@ def get_project(
     project_slug: str,
     client: Optional[TellurioClient] = None,
 ) -> Optional[Project]:
-    """
-    Retrieves a project by its slug in the specified namespace.
+    """Retrieves a project by its slug in the specified namespace.
 
     Args:
-        namespace_slug (str): The namespace slug where the project resides. It can be
+        namespace_slug: The namespace slug where the project resides. It can be
           either an organization slug or a user slug.
-        project_slug (str): The slug of the project to retrieve.
-        client (TellurioClient, optional): An instance of TellurioClient. If not
-          provided, the default client will be used.
+        project_slug: The slug of the project to retrieve.
+        client: An instance of [`TellurioClient`][afnio.tellurio.client.TellurioClient].
+            If not provided, the default client will be used.
 
     Returns:
-        Project: A Project object representing the retrieved project
-            or None if not found.
+        A Project object representing the retrieved project or `None` if not found.
 
     Raises:
         Exception: If an unexpected error occurs during the request.
@@ -123,19 +147,21 @@ def create_project(
     visibility: str = "TEAM",
     client: Optional[TellurioClient] = None,
 ) -> Project:
-    """
-    Creates a new project in the specified namespace.
+    """Creates a new project in the specified namespace.
 
     Args:
-        namespace_slug (str): The namespace slug where the project resides. It can be
+        namespace_slug: The namespace slug where the project resides. It can be
           either an organization slug or a user slug.
-        display_name (str): The display name of the project.
-        visibility (str): The visibility of the project (default: "TEAM").
-        client (TellurioClient, optional): An instance of TellurioClient. If not
-          provided, the default client will be used.
+        display_name: The display name of the project.
+        visibility: The visibility of the project.
+        client: An instance of [`TellurioClient`][afnio.tellurio.client.TellurioClient].
+            If not provided, the default client will be used.
 
     Returns:
-        Project: A Project object representing the created project.
+        A Project object representing the created project.
+
+    Raises:
+        Exception: If an unexpected error occurs during the request.
     """
     client = client or get_default_clients()[0]
 
@@ -191,18 +217,17 @@ def delete_project(
     project_slug: str,
     client: Optional[TellurioClient] = None,
 ) -> None:
-    """
-    Deletes a project by in the specified namespace.
+    """Deletes a project by the specified namespace.
 
     Args:
-        namespace_slug (str): The namespace slug where the project resides. It can be
+        namespace_slug: The namespace slug where the project resides. It can be
           either an organization slug or a user slug.
-        project_slug (str): The slug of the project to delete.
-        client (TellurioClient, optional): An instance of TellurioClient. If not
-          provided, the default client will be used.
+        project_slug: The slug of the project to delete.
+        client: An instance of [`TellurioClient`][afnio.tellurio.client.TellurioClient].
+            If not provided, the default client will be used.
 
-    Returns:
-        None
+    Raises:
+        Exception: If an unexpected error occurs during the request.
     """
     client = client or get_default_clients()[0]
 

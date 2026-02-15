@@ -144,9 +144,6 @@ docs/.venv-docs/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
-
 # mypy
 .mypy_cache/
 .dmypy.json
@@ -183,6 +180,10 @@ cython_debug/
 # Temporary folder
 tmp/
 
-#Sphinx docs
-docs/_build/
-docs/source/generated/
+# MkDocs/Zensical docs
+docs/site/
+docs/.cache/
+docs/.notebook-backup/
+docs/src/api/
+docs/nav.generated.toml
+docs/zensical.generated.toml

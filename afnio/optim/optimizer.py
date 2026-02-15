@@ -29,6 +29,10 @@ from afnio.tellurio._optimizer_registry import register_optimizer
 from afnio.tellurio._variable_registry import VARIABLE_REGISTRY
 
 StateDict: TypeAlias = Dict[str, Any]
+"""Type alias for the state dictionary used in optimizers. This dictionary contains
+the state of the optimizer, including [`Parameter`][afnio.cognitive.parameter.Parameter]
+states and [`Parameter`][afnio.cognitive.parameter.Parameter] groups.
+"""
 
 ParamsT: TypeAlias = Union[Iterable[Variable], Iterable[Dict[str, Any]]]
 
@@ -39,18 +43,12 @@ logger = logging.getLogger(__name__)
 
 
 class Optimizer:
-    r"""Base class for all optimizers.
+    """Base class for all optimizers.
 
-    .. warning::
+    Warning:
         Parameters need to be specified as collections that have a deterministic
         ordering that is consistent between runs. Examples of objects that don't
         satisfy those properties are sets and iterators over values of dictionaries.
-
-    Args:
-        params (iterable): An iterable of :class:`afnio.Variable` s or
-            :class:`dict` s. Specifies what Variables should be optimized.
-        defaults: (dict): A dict containing default values of optimization
-            options (used when a parameter group doesn't specify them).
     """
 
     defaults: Dict[str, Any] = {}
@@ -59,6 +57,14 @@ class Optimizer:
     optimizer_id: Optional[str]
 
     def __init__(self, params: ParamsT, defaults: Dict[str, Any]) -> None:
+        """Initialize the optimizer.
+
+        Args:
+            params (iterable): An iterable of [`Variable`][afnio.Variable]s
+                or [`dict`][dict]s. Specifies what Variables should be optimized.
+            defaults: A dict containing default values of optimization options
+                (used when a parameter group doesn't specify them).
+        """
         # Websocket attributes
         self.optimizer_id = None
         # Internal attributes
@@ -138,30 +144,33 @@ class Optimizer:
         )
 
     def state_dict(self) -> StateDict:
-        r"""Returns the state of the optimizer as a :class:`dict`.
+        """Returns the state of the optimizer as a [`dict`][dict].
 
         It contains two entries:
 
-        * ``state``: a Dict holding current optimization state. Its content
+        * `state`: a Dict holding current optimization state. Its content
             differs between optimizer classes, but some common characteristics
             hold. For example, state is saved per parameter, and the parameter
-            itself is NOT saved. ``state`` is a Dictionary mapping parameter ids
+            itself is NOT saved. `state` is a Dictionary mapping parameter ids
             to a Dict with state corresponding to each parameter.
-        * ``param_groups``: a List containing all parameter groups where each
+        * `param_groups`: a List containing all parameter groups where each
             parameter group is a Dict. Each parameter group contains metadata
             specific to the optimizer, such as learning rate and momentum,
             as well as a List of parameter IDs of the parameters in the group.
 
         NOTE: The parameter IDs may look like indices but they are just IDs
         associating state with param_group. When loading from a state_dict,
-        the optimizer will zip the param_group ``params`` (int IDs) and the
-        optimizer ``param_groups`` (actual ``cog.Parameter`` s) in order to
+        the optimizer will zip the param_group `params` (int IDs) and the
+        optimizer `param_groups` (actual `cog.Parameter` s) in order to
         match state WITHOUT additional verification.
 
-        A returned state dict might look something like:
+        Returns:
+            A dictionary containing the optimizer state.
 
-        .. code-block:: text
+        Examples:
+            A returned state dict might look something like:
 
+            ```text
             {
                 'state': {
                     0: {
@@ -202,7 +211,7 @@ class Optimizer:
                     }
                 ]
             }
-
+            ```
         """  # noqa: E501
 
         # Save order indices instead of Variables
@@ -263,28 +272,28 @@ class Optimizer:
     def load_state_dict(
         self, state_dict: StateDict, model_clients: Dict[str, BaseModel] = None
     ) -> None:
-        r"""Loads the optimizer state.
+        """Loads the optimizer state.
 
         Args:
-            state_dict (dict): Optimizer state. Should be an object returned
-                from a call to :meth:`state_dict`.
-            model_clients (dict, optional): A dictionary mapping model client keys
-                (e.g., 'fw_model_client') to their respective instances of
-                :class:`BaseModel`. These instances will be used to reconstruct
-                any model clients referenced within the optimizer state.
-                If a required model client is missing, an error will be raised
-                with instructions on how to provide the missing client.
+            state_dict: Optimizer state. Should be an object returned
+                from a call to [`state_dict`][..state_dict].
+            model_clients: A dictionary mapping model client keys
+                (e.g., `'fw_model_client'`) to their respective instances of
+                [`BaseModel`][afnio.models.model.BaseModel]. These instances
+                will be used to reconstruct any model clients referenced within
+                the optimizer state. If a required model client is missing, an
+                error will be raised with instructions on how to provide the
+                missing client.
 
         Raises:
-            ValueError: If the provided state_dict is invalid, such as when the
+            ValueError: If the provided `state_dict` is invalid, such as when the
                 parameter groups or their sizes do not match the current optimizer
                 configuration.
-
             ValueError: If a required model client is missing from the
                 `model_clients` dictionary, with details about the expected
                 model client type and key.
 
-        Example:
+        Examples:
             >>> openai_client = AsyncOpenAI()
             >>> optimizer.load_state_dict(saved_state_dict, model_clients={
             ...     'model_client': openai_client)
@@ -430,9 +439,9 @@ class Optimizer:
             raise
 
     def clear_grad(self) -> None:
-        """
-        Resets the gradients of all optimized :class:`Variable` s by setting
-        the `.grad` attribute of each parameter to an empty list.
+        """Resets the gradients of all optimized [`Variable`][afnio.Variable]s
+        by setting the [`grad`][afnio.Variable.grad] attribute of each parameter
+        to an empty list.
         """
         self._on_clear_grad()
         for group in self.param_groups:
@@ -451,35 +460,33 @@ class Optimizer:
     def step(
         self, closure: Optional[Callable[[], Tuple[Variable, Variable]]] = None
     ) -> Optional[Tuple[Variable, Variable]]:
-        r"""Performs a single optimization step (parameter update).
+        """Performs a single optimization step (parameter update).
 
         Args:
-            closure (Callable, optional): A closure that reevaluates the model and
+            closure (Callable, optional): A closure that reevaluates the agent and
                 returns the loss as a tuple containing a numerical score and a textual
                 explanation. This closure is optional for most optimizers.
 
-        .. note::
+        Note:
             Unless otherwise specified, this function should not modify the
-            ``.grad`` field of the parameters.
+            [`grad`][afnio.Variable.grad] field of the parameters.
 
-        .. note::
+        Note:
             Some optimization algorithms need to reevaluate the function multiple times,
-            so you have to pass in a `closure` that allows them to recompute your model.
+            so you have to pass in a `closure` that allows them to recompute your agent.
             The closure should clear the gradients, compute the loss, and return it.
 
-            Example:
-
-            .. code-block:: python
-
-                for input, target in dataset:
-                    def closure():
-                        optimizer.clear_grad()
-                        output = model(input)
-                        loss = loss_fn(output, target)
-                        loss.backward()
-                        return loss
-
-                    optimizer.step(closure)
+        Examples:
+            Example of using a closure as described in the note above:
+            >>> for input, target in dataset:
+            ...     def closure():
+            ...         optimizer.clear_grad()
+            ...         output = agent(input)
+            ...         loss = loss_fn(output, target)
+            ...         loss.backward()
+            ...         return loss
+            ...
+            ...     optimizer.step(closure)
         """
         # Set `_pending_data` for all parameters that will be optimized
         for group in self.param_groups:
@@ -559,13 +566,13 @@ class Optimizer:
             raise
 
     def add_param_group(self, param_group: Dict[str, Any]) -> None:
-        r"""Add a param group to the :class:`Optimizer` s `param_groups`.
+        """Add a param group to the [`Optimizer`][..]'s `param_groups`.
 
         This can be useful when fine tuning a pre-trained network as frozen layers can
-        be made trainable and added to the :class:`Optimizer` as training progresses.
+        be made trainable and added to the [`Optimizer`][..] as training progresses.
 
         Args:
-            param_group (dict): Specifies what Variables should be optimized along with
+            param_group: Specifies what Variables should be optimized along with
                 group specific optimization options.
         """
         try:

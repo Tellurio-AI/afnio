@@ -1,8 +1,8 @@
-# Variables
+---
+icon: lucide/variable
+---
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
-```
+# Variables
 
 Afnio Variables are the fundamental data structure for representing inputs, outputs,
 intermediate values and parameters in an agent or workflow. They can hold strings,
@@ -15,9 +15,29 @@ NumPy arrays, you’ll find Afnio Variables intuitive. If not, follow along!
 
 ---
 
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
+
+---
+
 ## Initializing a Variable
 
-Afnio Variables are always initialized from Python data types: a string, a number, or a list or tuple containing these.
+Afnio Variables are always initialized from Python data types: a string, a number, or a
+list or tuple containing these.
 
 **Examples**
 
@@ -39,11 +59,19 @@ scores = Variable([1, 2, 3, 4])
 
 **Role and Gradient Tracking**
 
-You can assign a semantic `role` to a Variable to describe its purpose in your workflow (e.g., "system prompt", "user query", "feedback"). Setting `requires_grad=True` means the Variable will collect gradients (semantic feedback) during backpropagation, which are then used to improve the Variable—whether it represents the whole prompt or just a part of it—during optimization.
+You can assign a semantic `role` to a Variable to describe its purpose in your workflow
+(e.g., "system prompt", "user query", "feedback"). Setting `requires_grad=True` means
+the Variable will collect gradients (semantic feedback) during backpropagation, which
+are then used to improve the Variable—whether it represents the whole prompt or just a
+part of it—during optimization.
 
-```{note}
-In Afnio, a "gradient" is semantic feedback—such as a suggestion to improve a prompt, a correction, or insights about edge cases in your training set—that is backpropagated through your workflow. Unlike deep learning, where gradients are numeric values, Afnio gradients are meaningful language or structured data that guide agent improvement.
-```
+!!! note
+
+    In Afnio, a "gradient" is semantic feedback—such as a suggestion to improve a
+    prompt, a correction, or insights about edge cases in your training set—that is
+    backpropagated through your workflow. Unlike deep learning, where gradients are
+    numeric values, Afnio gradients are meaningful language or structured data that
+    guide agent improvement.
 
 ```python
 # Example: system prompt for a sentiment classifier
@@ -54,7 +82,10 @@ system_prompt = Variable(
 )
 ```
 
-Here, if the Variable represents a prompt (or part of a prompt), its `role` helps the [Automatic Differentiation engine](automatic_differentiation) interpret its function, and `requires_grad=True` enables the prompt (or part of a prompt) to be refined automatically during optimization.
+Here, if the Variable represents a prompt (or part of a prompt), its `role` helps the
+[Automatic Differentiation engine](automatic_differentiation) interpret its function,
+and `requires_grad=True` enables the prompt (or part of a prompt) to be refined
+automatically during optimization.
 
 ---
 
@@ -94,15 +125,28 @@ None
 
 ## Operations on Variables
 
-Afnio Variables support arithmetic, string, and list operations, as well as automatic differentiation. Operations are organized into macro categories:
+Afnio Variables support arithmetic, string, and list operations, as well as automatic
+differentiation. Operations are organized into macro categories:
 
-- **Basic operations**: arithmetic, string, and list manipulations for merging, and splitting Variables. These are useful for composing prompts, handling inputs and outputs, and building computation graphs with gradient tracking.
-- **Language Model (LM) operations**: interact with language models for chat completions. These APIs make it easy to integrate LM calls while preserving the multi-turn chat completion experience and low-level control offered by providers like OpenAI and Anthropic.
-- **Evaluation operations**: deterministic metrics and LM-as-Judge modules for scoring, feedback, and semantic evaluation. These are useful for measuring agent performance and collecting feedback.
+- **Basic operations**: arithmetic, string, and list manipulations for merging, and
+  splitting Variables. These are useful for composing prompts, handling inputs and
+  outputs, and building computation graphs with gradient tracking.
+- **Language Model (LM) operations**: interact with language models for chat completions.
+  These APIs make it easy to integrate LM calls while preserving the multi-turn chat
+  completion experience and low-level control offered by providers like OpenAI
+  and Anthropic.
+- **Evaluation operations**: deterministic metrics and LM-as-Judge modules for scoring,
+  feedback, and semantic evaluation. These are useful for measuring agent performance
+  and collecting feedback.
 
-See the [Functional API](../../generated/afnio.cognitive.functional) and [Modular API](../../generated/afnio.cognitive.modules) for a full list of available operations.
+See the [Functional API](../api/afnio/cognitive/functional) and
+[Modular API](../api/afnio/cognitive/modules) for a full list of available
+operations.
 
-If any of the input Variables to an operation has `requires_grad=True`, the result will also have `requires_grad=True` and will track gradients during optimization. This ensures that all Variables involved in a computation graph can participate in automatic differentiation and receive feedback for learning.
+If any of the input Variables to an operation has `requires_grad=True`, the result will
+also have `requires_grad=True` and will track gradients during optimization. This
+ensures that all Variables involved in a computation graph can participate in automatic
+differentiation and receive feedback for learning.
 
 **Addition and concatenation**
 
@@ -143,7 +187,8 @@ requires_grad: True data: [5.5, 7.7, 9.899999999999999]
 
 **In-place operations**
 
-In-place operations modify the variable directly, rather than creating a new one. This includes operations like `x += y` and `x.copy_(y)`.
+In-place operations modify the variable directly, rather than creating a new one. This
+includes operations like `x += y` and `x.copy_(y)`.
 
 ```python
 # Scalar string
@@ -180,9 +225,12 @@ requires_grad: True data: 15
 requires_grad: False data: [4, 5, 6]
 ```
 
-```{note}
-In Afnio, in-place operations are denoted by a trailing underscore (`_`) in the method name (e.g., `copy_`, `requires_grad_`). This signals that the operation will modify the variable directly. Use them with care, as they may affect gradient tracking and computation history.
-```
+!!! note
+
+    In Afnio, in-place operations are denoted by a trailing underscore (`_`) in the
+    method name (e.g., `copy_`, `requires_grad_`). This signals that the operation
+    will modify the variable directly. Use them with care, as they may affect gradient
+    tracking and computation history.
 
 ```python
 # In-place copy
@@ -265,7 +313,8 @@ _Output:_
 
 ## Bridge with Python Numbers Lists and Strings
 
-Variables can be initialized from and converted to Python numbers, lists, strings, or numbers.
+Variables can be initialized from and converted to Python numbers, lists, strings,
+or numbers.
 
 ```python
 x = Variable([1, 2, 3])
@@ -291,7 +340,11 @@ hello <class 'str'>
 
 ## Notes
 
-- Variables initialized with `requires_grad=True` will collect feedback and participate in automatic differentiation.
-- In-place operations (e.g., `x += y`, `x.copy_(y)`, `x.requires_grad_()`) modify the variable directly and may affect gradient tracking.
-- The `.data` attribute always gives you the underlying Python value (string, number, or list).
-- Assigning a `role` to a Variable helps clarify its purpose in your workflow and can improve interpretability during optimization.
+- Variables initialized with `requires_grad=True` will collect feedback and
+  participate in automatic differentiation.
+- In-place operations (e.g., `x += y`, `x.copy_(y)`, `x.requires_grad_()`) modify the
+  variable directly and may affect gradient tracking.
+- The `.data` attribute always gives you the underlying Python value (string, number,
+  or list).
+- Assigning a `role` to a Variable helps clarify its purpose in your workflow and can
+  improve interpretability during optimization.

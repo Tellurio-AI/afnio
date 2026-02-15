@@ -12,16 +12,15 @@ class ChatCompletion(Module):
     """
     Generates a chat-based completion using a language model.
 
-    This module leverages the `ChatCompletion` operation from
-    `afnio.autodiff.lm_ops` to perform model inference. The `forward` method
-    accepts a list of `messages` representing the conversation history, with optional
-    dynamic `inputs` for filling placeholders within the messages. The
+    This module leverages the [`ChatCompletion`][afnio.autodiff.lm_ops.ChatCompletion]
+    operation from `afnio.autodiff.lm_ops` to perform model inference. The `forward`
+    method accepts a list of `messages` representing the conversation history, with
+    optional dynamic `inputs` for filling placeholders within the messages. The
     `forward_model_client` is responsible for interfacing with the language model
-    (e.g., GPT), while `completion_args` allows customization of generation parameters
-    such as temperature, maximum tokens, and seed.
+    (e.g., gpt-4.1), while `completion_args` allows customization of generation
+    parameters such as temperature, maximum tokens, and seed.
 
-    Example:
-        >>> import afnio as hf
+    Examples:
         >>> from afnio import cognitive as cog
         >>> from afnio.models.openai import OpenAI
         >>> from afnio import set_backward_model_client
@@ -40,13 +39,13 @@ class ChatCompletion(Module):
         ...     requires_grad=True
         ... )
         >>> user = Variable("Translate 'Hello' to {language}.", role="user query")
-        >>> language = hf.Variable("Italian", role="language")
+        >>> language = afnio.Variable("Italian", role="language")
         >>> messages = [
         ...     {"role": "system", "content": [system]},
         ...     {"role": "user", "content": [user]},
         ... ]
-        >>> model = Assistant()
-        >>> response = model(
+        >>> agent = Assistant()
+        >>> response = agent(
         ...     fwd_model_client,
         ...     messages,
         ...     inputs={"language": language},
@@ -59,8 +58,13 @@ class ChatCompletion(Module):
         >>> system.grad[0].data
         'The system instruction should enforce the use of capital letters only.'
 
+    Raises:
+        TypeError: If the types of `forward_model_client`, `messages`, or `inputs`
+            are not as expected.
+
     See Also:
-        :class:`afnio.autodiff.lm_ops.ChatCompletion` for the underlying operation.
+        [`afnio.autodiff.lm_ops.ChatCompletion`][afnio.autodiff.lm_ops.ChatCompletion]
+        for the underlying operation.
     """
 
     forward_model_client: Optional[ChatCompletionModel]
@@ -81,6 +85,47 @@ class ChatCompletion(Module):
         inputs: Optional[Dict[str, Union[str, Variable]]] = None,
         **completion_args,
     ) -> Variable:
+        """
+        Forward pass for the chat completion function.
+
+        Warning:
+            Users should not call this method directly. Instead, they should call the
+            module instance itself, which will internally invoke this `forward` method.
+
+        Args:
+            forward_model_client: The LM model client used for generating
+                chat completions.
+            messages: A list of messages that compose the prompt/context for the LM.
+                Each message is a dictionary with a `"role"` (e.g., `"system"`,
+                `"user"`, `"assistant"`) and a `"content"` field, which is a list of
+                `Variable` objects. The `Variable` objects in the `"content"` can
+                contain placeholders (e.g., `{prediction}`, `{target}`) that will be
+                populated with the corresponding values from the `inputs` dictionary.
+            inputs: A dictionary mapping placeholder names to their corresponding
+                values, which can be strings or `Variable` instances. These values
+                will be used to populate the placeholders in the `messages` content
+                before sending the prompt to the LM. For example, if a message
+                `"content"` field contains the placeholder `{color}`, the `inputs`
+                dictionary should have a key `"color"` with the value to substitute
+                in the prompt. Optional if there are no placeholders in the messages or
+                if all placeholders are directly related to `prediction` and `target`.
+            **completion_args: Additional keyword arguments to pass to the LM model
+                client's `chat` method, such as temperature, max tokens, or seed values,
+                to customize the LLM's behavior during the evaluation.
+
+        Returns:
+            response: A `Variable` containing the LM's response. \
+                The [`data`][afnio.Variable.data] field of the returned `Variable` \
+                will be a string if all inputs are scalar, or a list of strings if \
+                any input is a list. The `role` field will indicate that this is a \
+                response to the input messages, and the `requires_grad` field will \
+                be set to `True` if any of the input `Variable` objects in `messages` \
+                require gradients, otherwise `False`.
+
+        Raises:
+            TypeError: If the types of `forward_model_client`, `messages`,
+                or `inputs` are not as expected.
+        """
         self.forward_model_client = forward_model_client
         self.messages = messages
         self.completion_args = completion_args

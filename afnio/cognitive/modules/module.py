@@ -36,6 +36,25 @@ T = TypeVar("T", bound="Module")
 
 
 STEP_OUTPUT = Optional[Union[Tuple[Variable, Variable], Mapping[str, Any]]]
+"""The expected return type of the methods used by the
+[`Trainer`][afnio.trainer.trainer.Trainer] for training and evaluation.
+
+The [`training_step()`][afnio.cognitive.modules.module.Module.training_step],
+[`validation_step()`][afnio.cognitive.modules.module.Module.validation_step],
+and [`test_step()`][afnio.cognitive.modules.module.Module.test_step] methods
+of a [`Module`][afnio.cognitive.modules.module.Module] are expected to return either:
+
+- A tuple of two [`Variable`][afnio.Variable]s: the evaluation `score` (a `Variable`
+    containing the loss value) and the `explanation` (a `Variable` containing a string
+    explanation of the evaluation result).
+- A dictionary that includes any keys, but must include the key `'loss'` containing a
+    tuple of two [`Variable`][afnio.Variable]s as described above. The dictionary can
+    include additional keys for logging or other purposes, but the presence of the
+    `'loss'` key with the appropriate value is required for the `Trainer` to perform
+    optimization steps correctly.
+- `None`, which indicates that the current batch should be skipped and no optimization
+    should be performed for this batch.
+"""
 
 
 class _IncompatibleKeys(
@@ -53,78 +72,97 @@ _EXTRA_STATE_KEY_SUFFIX = "_extra_state"
 
 
 class Module:
-    r"""Base class for all LM pipeline modules.
+    r"""
+    Base class for all LM pipeline modules.
 
     Your pipeline should also subclass this class.
 
     Modules can also contain other Modules, allowing to nest them in
-    a tree structure. You can assign the submodules as regular attributes::
+    a tree structure. You can assign the submodules as regular attributes.
 
-        import afnio as hf
-        import afnio.cognitive as cog
-        import torch.cognitive.functional as F
-        from afnio.models.openai import OpenAI
-        from afnio import set_backward_model_client
+    Examples:
+        >>> import afnio as hf
+        >>> import afnio.cognitive as cog
+        >>> import torch.cognitive.functional as F
+        >>> from afnio.models.openai import OpenAI
+        >>> from afnio import set_backward_model_client
+        >>>
+        >>> fwd_model_client = OpenAI()
+        >>> fwd_model_args = {"model": "gpt-4o", "temperature": 0.7}
+        >>> set_backward_model_client("openai/gpt-4o")
+        >>>
+        >>> class MedQA(cog.Module):
+        ...     def __init__(self):
+        ...         super().__init__()
+        ...         self.system_prompt = cog.Parameter(
+        ...             data="You are a doctor. Only answer medical questions on these areas:",
+        ...             role="system prompt",
+        ...             requires_grad=True,
+        ...         )
+        ...         self.topics = cog.Parameter(
+        ...             data="Dermatology and Cardiology",
+        ...             role="medical topics",
+        ...             requires_grad=False,
+        ...         )
+        ...         self.epilogue = afnio.Variable(
+        ...             data="\nThank you for your query.",
+        ...             role="response preamble",
+        ...         )
+        ...         self.chat = cog.ChatCompletion()
+        >>>
+        >>>     def forward(self, fwd_model, user_query, inputs, **completion_args):
+        ...         messages = [
+        ...             {"role": "system", "content": [self.system_prompt, self.topics]},
+        ...             {"role": "user", "content": [user_query]},
+        ...         ]
+        ...         response = self.chat(fwd_model, messages, inputs, **completion_args)
+        ...         return F.Add(response, self.epilogue)
 
-        fwd_model_client = OpenAI()
-        fwd_model_args = {"model": "gpt-4o", "temperature": 0.7}
-        set_backward_model_client("openai/gpt-4o")
+    Submodules assigned in this way will be registered with the [`Module`][.].
+    For example, in the `MedQA` example above, `self.chat` (the `ChatCompletion()`
+    instance) is the submodule that gets registered with the Module `MedQA`.
 
-        class MedQA(cog.Module):
-            def __init__(self):
-                super().__init__()
-                self.system_prompt = cog.Parameter(
-                    data="You are a doctor. Only answer medical questions on these areas:",
-                    role="system prompt",
-                    requires_grad=True,
-                )
-                self.topics = cog.Parameter(
-                    data="Dermatology and Cardiology",
-                    role="medical topics",
-                    requires_grad=False,
-                )
-                self.epilogue = hf.Variable(
-                    data="\nThank you for your query.",
-                    role="response preamble",
-                )
-                self.chat = cog.ChatCompletion()
-
-            def forward(self, fwd_model, user_query, inputs, **completion_args):
-                messages = [
-                    {"role": "system", "content": [self.system_prompt, self.topics]},
-                    {"role": "user", "content": [user_query]},
-                ]
-                response = self.chat(fwd_model, messages, inputs, **completion_args)
-                return F.Add(response, self.epilogue)
-
-    Submodules assigned in this way will be registered, and will have their
-    parameters converted too when you call :meth:`to`, etc.
-
-    .. note::
-        As per the example above, an ``__init__()`` call to the parent class
+    Note:
+        As per the example above, an `__init__()` call to the parent class
         must be made before assignment on the child.
 
-    :ivar training: Boolean represents whether this module is in training or
-                    evaluation mode.
-    :vartype training: bool
-    :ivar automatic_optimization: Boolean that decides whether to use automatic optimization.
-    :vartype automatic_optimization: bool
+    Attributes:
+        training: Boolean represents whether this module is in training or evaluation
+            mode. Defaults to `True`.
+        automatic_optimization: Boolean that determines whether optimization steps
+            handled automatically by the
+            [`Trainer.fit()`][afnio.trainer.trainer.Trainer.fit]
+            or manually by the user. Defaults to `True`.
     """  # noqa: E501
 
     _version: int = 1
-    r"""This allows better backward support for :meth:`load_state_dict`. In
-    :meth:`state_dict`, the version number will be saved as in the attribute
+    """This allows better backward support for [`load_state_dict`][.load_state_dict].
+    In [`state_dict`][.state_dict], the version number will be saved as in the attribute
     `_metadata` of the returned state dict, and thus pickled. `_metadata` is a
     dictionary with keys that follow the naming convention of state dict. See
-    ``_load_from_state_dict`` on how to use this information in loading.
+    [`_load_from_state_dict`][. _load_from_state_dict] on how to use this information
+    in loading.
 
     If new parameters/buffers are added/removed from a module, this number shall
-    be bumped, and the module's `_load_from_state_dict` method can compare the
-    version number and do appropriate changes if the state dict is from before
-    the change."""
+    be bumped, and the module's [`_load_from_state_dict`][._load_from_state_dict] method
+    can compare the version number and do appropriate changes if the state dict is from
+    before the change.
+    """
 
     training: bool
+    """ Boolean represents whether this module is in training or evaluation mode.
+    Defaults to `True`.
+    """
     automatic_optimization: bool
+    """Boolean that determines whether optimization steps handled automatically
+    by the [`Trainer.fit()`][afnio.trainer.trainer.Trainer.fit] or manually by the user.
+    Defaults to `True`.
+
+    If `True`, the [`Trainer.fit()`][afnio.trainer.trainer.Trainer.fit] method will
+    automatically call `optimizer.clear_grad()`, `explanation.backward()`, and
+    `optimizer.step()`. If `False`, the user must perform backpropagation and optimizer
+    steps manually in the [`training_step()`][.training_step] method.
+    """
     _optimizers: Optional[Union[Optimizer, List[Optimizer]]]
     _parameters: Dict[str, Optional[Parameter]]
     _buffers: Dict[str, Optional[Variable]]
@@ -138,11 +176,11 @@ class Module:
     def __init__(self, *args, **kwargs) -> None:
         """Initialize internal Module state.
 
-        Calls super().__setattr__('a', a) instead of the typical self.a = a
-        to avoid Module.__setattr__ overhead. Module's __setattr__ has special
+        Calls `super().__setattr__('a', a)` instead of the typical `self.a = a`
+        to avoid `Module.__setattr__` overhead. Module's `__setattr__` has special
         handling for parameters, submodules, buffers, multi-turn chats, language model
-        clients and completion configurations but simply calls into super().__setattr__
-        for all other attributes.
+        clients and completion configurations but simply calls into
+        `super().__setattr__` for all other attributes.
         """
         super().__setattr__("training", True)
         super().__setattr__("automatic_optimization", True)
@@ -157,12 +195,12 @@ class Module:
         super().__setattr__("_functions", OrderedDict())
 
     def forward(self, *args, **kwargs) -> Any:
-        r"""Define the computation performed at every call.
+        """Define the computation performed at every call.
 
         Should be overridden by all subclasses.
 
-        .. note::
-            One should invoce the :class:`Module` instance (`Module.__call__` method)
+        Note:
+            One should invoke the [`Module`][..] instance (`Module.__call__` method)
             instead of directly calling `Module.forward()`. This way hooks are
             registered and run.
         """
@@ -179,11 +217,14 @@ class Module:
 
     @abstractmethod
     def extra_repr(self) -> str:
-        r"""Set the extra representation of the module.
+        """Set the extra representation of the module.
 
-        To print customized extra information, you should re-implement
-        this method in your own modules. Both single-line and multi-line
-        strings are acceptable.
+        To print customized extra information, you should re-implement this method in
+        your own modules. Both single-line and multi-line strings are acceptable.
+
+        Returns:
+            A string containing the extra representation of the module, which will be \
+            included in the module's `__repr__` output.
         """
         return ""
 
@@ -253,30 +294,30 @@ class Module:
     def register_buffer(
         self, name: str, variable: Optional[Variable], persistent: bool = True
     ) -> None:
-        r"""Add a buffer to the module.
+        """Add a buffer to the module.
 
         This is typically used to register a buffer that should not to be
-        considered a model parameter. For example, Prompt's ``format_type``
-        is not a parameter, but is part of the module's state. Buffers, by
-        default, are persistent and will be saved alongside parameters. This
-        behavior can be changed by setting :attr:`persistent` to ``False``. The
-        only difference between a persistent buffer and a non-persistent buffer
-        is that the latter will not be a part of this module's
-        :attr:`state_dict`.
+        considered an agent [`Parameter`][afnio.cognitive.parameter.Parameter].
+        For example, [`LMJudgeEvaluator`][afnio.cognitive.modules.lm_judge_evaluator.LMJudgeEvaluator]'s
+        `reduction_fn_purpose` is not a parameter, but is part of the module's state.
+        Buffers, by default, are persistent and will be saved alongside parameters.
+        This behavior can be changed by setting `persistent` to `False`. The only
+        difference between a persistent buffer and a non-persistent buffer is that the
+        latter will not be a part of this module's [`state_dict`][..state_dict].
 
         Buffers can be accessed as attributes using given names.
 
         Args:
-            name (str): Name of the buffer. The buffer can be accessed
-                from this module using the given name.
-            variable (Variable or None): Buffer to be registered. If ``None``, then
-                operations that run on buffers are ignored. If ``None``, the buffer
-                is **not** included in the module's :attr:`state_dict`.
-            persistent (bool): Whether the buffer is part of this module's
-                :attr:`state_dict`.
+            name: Name of the buffer. The buffer can be accessed from this module
+                using the given name.
+            variable: Buffer to be registered. If `None`, then operations that run
+                on buffers are ignored. If `None`, the buffer is **not** included in
+                the module's [`state_dict`][..state_dict].
+            persistent: Whether the buffer is part of this module's
+                [`state_dict`][..state_dict].
 
         Example::
-            >>> self.register_buffer('format_type', hf.Variable(data="Structure your answer as JSON.", role="format type"))
+            >>> self.register_buffer('reduction_fn_purpose', afnio.Variable(data="summation", role="reduction function purpose"))
         """  # noqa: E501
         if "_buffers" not in self.__dict__:
             raise AttributeError("Cannot assign buffer before Module.__init__() call.")
@@ -293,7 +334,7 @@ class Module:
         elif variable is not None and not isinstance(variable, Variable):
             raise TypeError(
                 f"Cannot assign '{type(variable).__name__}' object to buffer '{name}' "
-                "(hf.Variable or None required)."
+                "(afnio.Variable or None required)."
             )
         else:
             self._buffers[name] = variable
@@ -303,17 +344,16 @@ class Module:
                 self._non_persistent_buffers_set.add(name)
 
     def register_parameter(self, name: str, param: Optional[Parameter]) -> None:
-        r"""Add a parameter to the module.
+        """Add a parameter to the module.
 
         The parameter can be accessed as an attribute using given name.
 
         Args:
-            name (str): Name of the parameter. The parameter can be accessed
-                from this module using the given name.
-            param (Parameter or None): Parameter to be added to the module. If
-                ``None``, then operations that run on parameters are ignored.
-                If ``None``, the parameter is **not** included in the
-                module's :attr:`state_dict`.
+            name: Name of the parameter. The parameter can be accessed from this module
+                using the given name.
+            param: Parameter to be added to the module. If `None`, then operations that
+                run on parameters are ignored. If `None`, the parameter is **not**
+                included in the module's [`state_dict`][..state_dict].
         """
         if "_parameters" not in self.__dict__:
             raise AttributeError(
@@ -349,16 +389,16 @@ class Module:
             self._parameters[name] = param
 
     def register_chat(self, name: str, messages: Optional[MultiTurnMessages]) -> None:
-        r"""Add multi-turn chat messages to the module.
+        """Add multi-turn chat messages to the module.
 
         The chat can be accessed as an attribute using given name.
 
         Args:
-            name (str): Name of the chat. The chat can be accessed
-                from this module using the given name.
-            messages (MultiTurnMessages or None): Chat to be added to the module.
-                If ``None``, then operations that run on chats are ignored. If ``None``,
-                the chat is **not** included in the module's :attr:`state_dict`.
+            name: Name of the chat. The chat can be accessed from this module
+                using the given name.
+            messages: Chat to be added to the module. If `None`, then operations that
+                run on chats are ignored. If `None`, the chat is **not** included in
+                the module's [`state_dict`][..state_dict].
         """
         if "_chats" not in self.__dict__:
             raise AttributeError("Cannot assign chat before Module.__init__() call.")
@@ -385,16 +425,16 @@ class Module:
             self._chats[name] = messages
 
     def register_model(self, name: str, model: Optional[BaseModel]) -> None:
-        r"""Add language model the module.
+        """Add language model the module.
 
         The language model can be accessed as an attribute using given name.
 
         Args:
-            name (str): Name of the model. The model can be accessed from this module
+            name: Name of the model. The model can be accessed from this module
                 using the given name.
-            model (BaseModel or None): Model to be added to the module. If ``None``,
-                then operations that run on models are ignored. If ``None``,
-                the model is **not** included in the module's :attr:`state_dict`.
+            model: Model to be added to the module. If `None`, then operations that run
+                on models are ignored. If `None`, the model is **not** included in
+                the module's [`state_dict`][..state_dict].
         """
         if "_models" not in self.__dict__:
             raise AttributeError("Cannot assign model before Module.__init__() call.")
@@ -423,15 +463,15 @@ class Module:
     def register_completion_config(
         self, name: str, args: Optional[Dict[str, Any]]
     ) -> None:
-        r"""Register completion-specific arguments for text generation.
+        """Register completion-specific arguments for text generation.
 
         This method allows dynamic storage of completion-related parameters
         such as `temperature`, `max_tokens`, `top_p`, etc.
 
         Args:
-            name (str): Name of the completion argument set.
-            args (dict or None): Dictionary of completion arguments. If ``None``, the
-                argument is **not** included in the module's :attr:`state_dict`.
+            name: Name of the completion argument set.
+            args: Dictionary of completion arguments. If `None`, the argument is **not**
+                included in the module's [`state_dict`][..state_dict].
         """
         if not isinstance(name, str):
             raise TypeError(
@@ -455,18 +495,18 @@ class Module:
             self._completion_configs[name] = args
 
     def register_function(self, name: str, func: Optional[FunctionType]) -> None:
-        r"""Add a function to the module.
+        """Add a function to the module.
 
         The function can be accessed as an attribute using given name.
 
         Args:
-            name (str): Name of the function. The function can be accessed
-                from this module using the given name.
-            func (FunctionType or None): A standard Python function (i.e., a def-defined
-                function, not a lambda or callable object) that can be pickled and
-                registered for later execution. If None, the function is unregistered.
-                If ``None``, the function is **not** included in the
-                module's :attr:`state_dict`.
+            name: Name of the function. The function can be accessed from this module
+                using the given name.
+            func: A standard Python function (i.e., a def-defined function, not a lambda
+                or callable object) that can be pickled and registered for later
+                execution. If `None`, the function is unregistered. If `None`, the
+                function is **not** included in the
+                module's [`state_dict`][..state_dict].
         """
         if "_functions" not in self.__dict__:
             raise AttributeError(
@@ -490,47 +530,47 @@ class Module:
             self._functions[name] = func
 
     def register_module(self, name: str, module: Optional["Module"]) -> None:
-        r"""Add a child module to the current module.
+        """Add a child module to the current module.
 
         This method explicitly adds a child module to the current module's hierarchy.
         The child module can then be accessed as an attribute using the given name
         and will be registered in the `_modules` dictionary.
 
         **When to use**:
-        - Use `register_module()` when dynamically adding submodules at runtime,
-        especially when the submodule name is determined programmatically.
-        - This can be useful for creating flexible and modular architectures.
+            - Use `register_module()` when dynamically adding submodules at runtime,
+                especially when the submodule name is determined programmatically.
+            - This can be useful for creating flexible and modular architectures.
 
         **When it's unnecessary**:
-        - Directly assigning the module to an attribute (e.g.,
-        `self.module_name = SubModule()`) automatically registers it, so using
-        `register_module()` is unnecessary in such cases.
+            - Directly assigning the module to an attribute (e.g.,
+                `self.module_name = SubModule()`) automatically registers it, so using
+                `register_module()` is unnecessary in such cases.
 
         Args:
-            name (str): Name of the child module. The child module can be accessed from
+            name: Name of the child module. The child module can be accessed from
                 this module using the given name.
-            module (Module): Child module to be added to the module.
+            module: Child module to be added to the module.
 
         Raises:
             TypeError: If `module` is not a subclass of `Module` or
                 if `name` is not a string.
             KeyError: If `name` is already an attribute of the module but not
                 in `_modules`, or if `name` contains invalid characters
-                such as '.' or is empty.
+                such as `'.'` or is empty.
 
-        Example::
+        Examples:
             >>> class DynamicPipeline(cog.Module):
             >>>     def __init__(self):
             >>>         super().__init__()
             >>>         # Dynamically add submodules
             >>>         for i in range(3):
             >>>             self.register_module(f"layer_{i}", cog.Module())
-
+            >>>
             >>> pipeline = DynamicPipeline()
             >>> print(pipeline._modules.keys())
             odict_keys(['layer_0', 'layer_1', 'layer_2'])
 
-        .. note::
+        Note:
             If assigning submodules using standard attribute assignment
             (e.g., `self.submodule = SubModule()`), calling `register_module()`
             explicitly is not required. Direct assignment automatically registers
@@ -801,19 +841,22 @@ class Module:
             super().__delattr__(name)
 
     def _save_to_state_dict(self, destination, prefix, keep_vars):
-        r"""Save module state to the `destination` dictionary.
+        """Save module state to the `destination` dictionary.
 
         The `destination` dictionary will contain the state
         of the module, but not its descendants. This is called on every
-        submodule in :meth:`~afnio.cognitive.Module.state_dict`.
+        submodule in [`state_dict`][..state_dict].
 
         In rare cases, subclasses can achieve class-specific behavior by
         overriding this method with custom logic.
 
         Args:
-            destination (dict): A dict where state will be stored.
-            prefix (str): The prefix for parameters, buffers, chats, models,
+            destination: A dict where state will be stored.
+            prefix: The prefix for parameters, buffers, chats, models,
                 completion configs and functions used in this module.
+            keep_vars: Whether to keep Variables in the state dict as is or detach them.
+                Detaching is performed by default to avoid unexpected side effects
+                in the user code.
         """
         for name, param in self._parameters.items():
             if param is not None:
@@ -864,45 +907,42 @@ class Module:
         prefix: str = "",
         keep_vars: bool = False,
     ) -> T_destination:
-        r"""Return a dictionary containing references to the whole state of the module.
+        """Return a dictionary containing references to the whole state of the module.
 
         Parameters, persistent buffers (e.g. running averages), multi-turn chats,
         models, completion configs and functions are included. Keys are corresponding
         parameter, buffer, chat, model, completion config and function names.
         Parameters, buffers, chats, models, completion configs and functions
-        set to ``None`` are not included.
+        set to `None` are not included.
 
-        .. note::
+        Note:
             The returned object is a shallow copy. It contains references
             to the module's parameters, buffers, chats, models, completion configs
             and functions.
 
-        .. warning::
-            Please avoid the use of argument ``destination`` as it is not
+        Warning:
+            Please avoid the use of argument `destination` as it is not
             designed for end-users.
 
         Args:
             destination (dict, optional): If provided, the state of module will
                 be updated into the dict and the same object is returned.
-                Otherwise, an ``OrderedDict`` will be created and returned.
-                Default: ``None``.
+                Otherwise, an `OrderedDict` will be created and returned.
+                Default: `None`.
             prefix (str, optional): A prefix added to parameter, buffer, chat, model,
                 completion config and function names to compose the keys in state_dict.
-                Default: ``''``.
-            keep_vars (bool, optional): By default the :class:`~afnio.Variable` s
+                Default: `''`.
+            keep_vars (bool, optional): By default the [`Variable`][afnio.Variable]s
                 returned in the state dict are detached from autodiff. If it's
-                set to ``True``, detaching will not be performed.
-                Default: ``False``.
+                set to `True`, detaching will not be performed.
+                Default: `False`.
 
         Returns:
-            dict:
-                A dictionary containing a whole state of the module.
+            dict (dict): A dictionary containing a whole state of the module.
 
-        Example::
-
+        Examples:
             >>> module.state_dict().keys()
             ['system_prompt', 'classification_labels', 'format_type', 'user_prompt']
-
         """
         if destination is None:
             destination = OrderedDict()
@@ -925,8 +965,7 @@ class Module:
     def _load_chat_from_state_dict(
         self, name, key, param, input_param, error_msgs, assign
     ):
-        """
-        Load chat from `state_dict` while handling structure mismatches.
+        """Load chat from `state_dict` while handling structure mismatches.
 
         This function ensures chat messages are correctly loaded into the module,
         validating structure, roles, and content sizes when `param` is already
@@ -1025,8 +1064,7 @@ class Module:
     def _load_param_buf_from_state_dict(
         self, name, key, param, input_param, error_msgs, assign
     ):
-        """
-        Load parameters and buffers from `state_dict`, ensuring consistency with
+        """Load parameters and buffers from `state_dict`, ensuring consistency with
         the model.
 
         This function validates and assigns parameters or buffers from `state_dict`,
@@ -1115,8 +1153,7 @@ class Module:
     def _load_model_from_state_dict(
         self, name, key, param, input_param, error_msgs, model_clients
     ):
-        """
-        Load model clients from `state_dict`, ensuring they are provided
+        """Load model clients from `state_dict`, ensuring they are provided
         via `model_clients`.
 
         This function enforces that model clients must be pre-initialized and passed
@@ -1188,8 +1225,7 @@ class Module:
     def _load_completion_config_from_state_dict(
         self, name, key, param, input_param, error_msgs
     ):
-        """
-        Load completion configuration from `state_dict`, ensuring consistency
+        """Load completion configuration from `state_dict`, ensuring consistency
         with the model.
 
         This function assigns completion configurations from `state_dict`. If `param` is
@@ -1222,8 +1258,7 @@ class Module:
             )
 
     def _load_function_from_state_dict(self, name, key, param, input_param, error_msgs):
-        """
-        Load function from `state_dict`, ensuring consistency with the model.
+        """Load function from `state_dict`, ensuring consistency with the model.
 
         This function assigns functions from `state_dict`. If `param` is
         `None`, the function is registered dynamically, allowing
@@ -1265,23 +1300,22 @@ class Module:
         error_msgs,
         model_clients: Dict[str, BaseModel] = None,
     ):
-        r"""Copy parameters, buffers, chats, models, completion configs and functions
-        from :attr:`state_dict` into only this module, but not its descendants.
+        """Copy parameters, buffers, chats, models, completion configs and functions
+        from `state_dict` into only this module, but not its descendants.
 
-        This is called on every submodule
-        in :meth:`~afnio.cognitive.Module.load_state_dict`. Metadata saved for this
-        module in input :attr:`state_dict` is provided as :attr:`local_metadata`.
-        For state dicts without metadata, :attr:`local_metadata` is empty.
+        This is called on every submodule in [`load_state_dict`][..load_state_dict].
+        Metadata saved for this module in input `state_dict` is provided as
+        `local_metadata`. For state dicts without metadata, `local_metadata` is empty.
         Subclasses can achieve class-specific backward compatible loading using
         the version number at `local_metadata.get("version", None)`.
-        Additionally, :attr:`local_metadata` can also contain the key
+        Additionally, `local_metadata` can also contain the key
         `assign_to_params_buffers_chats` that indicates whether keys should be
-        assigned their corresponding Variable or MultiTurnMessages in the state_dict.
+        assigned their corresponding `Variable` or `MultiTurnMessages`
+        in the `state_dict`.
 
-        .. note::
-            :attr:`state_dict` is not the same object as the input
-            :attr:`state_dict` to :meth:`~afnio.cognitive.Module.load_state_dict`.
-            So it can be modified.
+        Note:
+            `state_dict` is not the same object as the input `state_dict`
+            to [`load_state_dict`][..load_state_dict]. So it can be modified.
 
         Args:
             state_dict (dict): A dict containing parameters, persistent buffers,
@@ -1290,21 +1324,20 @@ class Module:
                 completion configs and functions used in this module.
             local_metadata (dict): A dict containing the metadata for this module.
             strict (bool): Whether to strictly enforce that the keys in
-                :attr:`state_dict` with :attr:`prefix` match the names of
-                parameters, buffers, chats, models, completion configs and functions
-                in this module.
-            missing_keys (list of str): If ``strict=True``, add missing keys to
+                `state_dict` with `prefix` match the names of parameters, buffers,
+                chats, models, completion configs and functions in this module.
+            missing_keys (list of str): If `strict=True`, add missing keys to
                 this list.
-            unexpected_keys (list of str): If ``strict=True``, add unexpected
+            unexpected_keys (list of str): If `strict=True`, add unexpected
                 keys to this list.
             error_msgs (list of str): Error messages should be added to this
                 list, and will be reported together in
-                :meth:`~afnio.cognitive.Module.load_state_dict`.
+                [`load_state_dict`][..load_state_dict].
             model_clients (dict, optional): A dictionary mapping model client keys
                 (e.g., 'fw_model_client') to their respective instances of
-                :class:`BaseModel`. These instances will be used to reconstruct
-                any model clients referenced within the optimizer state.
-                If a required model client is missing, an error will be raised
+                [`BaseModel`][afnio.models.model.BaseModel]. These instances will be
+                used to reconstruct any model clients referenced within the optimizer
+                state. If a required model client is missing, an error will be raised
                 with instructions on how to provide the missing client.
         """
         persistent_buffers = {
@@ -1411,50 +1444,52 @@ class Module:
         assign: bool = False,
         model_clients: Dict[str, BaseModel] = None,
     ):
-        r"""Copy parameters, buffers, chats, models, completion configs and functions
-        from :attr:`state_dict` into this module and its descendants.
+        """Copy parameters, buffers, chats, models, completion configs and functions
+        from `state_dict` into this module and its descendants.
 
-        If :attr:`strict` is ``True``, then the keys of :attr:`state_dict` must exactly
-        match the keys returned by this module's
-        :meth:`~afnio.cognitive.Module.state_dict` function.
+        If `strict` is `True`, then the keys of `state_dict` must exactly match the keys
+        returned by this module's [`state_dict`][..state_dict] function.
 
-        .. warning::
-            If :attr:`assign` is ``True`` the optimizer must be created after
-            the call to :attr:`load_state_dict`.
+        Warning:
+            If `assign` is `True` the optimizer must be created after
+            the call to [`load_state_dict`][.].
+
+        Note:
+            If a parameter, or buffer, or chat, or model, or completion config, or
+            function is registered as `None` and its corresponding key exists in
+            `state_dict`, [`load_state_dict`][.] will raise a `RuntimeError`.
 
         Args:
             state_dict (dict): A dict containing parameters, persistent buffers,
                 chats, models, completion configs and functions.
             strict (bool, optional): Whether to strictly enforce that the keys
-                in :attr:`state_dict` match the keys returned by this module's
-                :meth:`~afnio.cognitive.Module.state_dict` function.
-                Default: ``True``
-            assign (bool, optional): When ``False``, the properties of the Variables
-                in the current module are preserved while when ``True``, the
+                in `state_dict` match the keys returned by this module's
+                [`state_dict`][..state_dict] function. Default: `True`
+            assign (bool, optional): When `False`, the properties of the Variables
+                in the current module are preserved while when `True`, the
                 properties of the Variables in the state dict are preserved. The only
-                exception is the ``requires_grad`` field of
-                :class:`~afnio.cognitive.Parameter`s for which the value from the
-                module is preserved.
-                Default: ``False``
+                exception is the `requires_grad` field of
+                [`Parameter`][afnio.cognitive.parameter.Parameter]'s for which the value
+                from the module is preserved. Default: `False`
             model_clients (dict, optional): A dictionary mapping model client keys
                 (e.g., 'fw_model_client') to their respective instances of
-                :class:`BaseModel`. These instances will be used to reconstruct
-                any model clients referenced within the optimizer state.
-                If a required model client is missing, an error will be raised
+                [`BaseModel`][afnio.models.model.BaseModel]. These instances will be
+                used to reconstruct any model clients referenced within the optimizer
+                state. If a required model client is missing, an error will be raised
                 with instructions on how to provide the missing client.
 
         Returns:
-            ``NamedTuple`` with ``missing_keys`` and ``unexpected_keys`` fields:
-                * **missing_keys** is a list of str containing any keys that are
-                    expected by this module but missing from
-                    the provided ``state_dict``.
-                * **unexpected_keys** is a list of str containing the keys that are not
-                    expected by this module but present in the provided ``state_dict``.
+            incompatible_keys (NamedTuple): A `NamedTuple` with `missing_keys` and
+                `unexpected_keys` fields (see below note for more details).
 
         Note:
-            If a parameter, or buffer, or chat, or model, or completion config,
-            or function is registered as ``None`` and its corresponding key exists in
-            :attr:`state_dict`, :meth:`load_state_dict` will raise a ``RuntimeError``.
+            The return value reports key mismatches encountered during loading:
+
+            - `missing_keys` is a list of str containing any keys that are expected by
+                this module but missing from the provided `state_dict`.
+            - `unexpected_keys` is a list of str containing the keys that are not
+                expected by this module but present in the provided `state_dict`.
+
         """
         if not isinstance(state_dict, Mapping):
             raise TypeError(
@@ -1526,9 +1561,9 @@ class Module:
     def get_extra_state(self) -> Any:
         """Return any extra state to include in the module's state_dict.
 
-        Implement this and a corresponding :func:`set_extra_state` for your module
-        if you need to store extra state. This function is called when building the
-        module's `state_dict()`.
+        Implement this and a corresponding [`set_extra_state`][..set_extra_state] for
+        your module if you need to store extra state. This function is called when
+        building the module's `state_dict()`.
 
         Note that extra state should be picklable to ensure working serialization
         of the state_dict.
@@ -1544,10 +1579,10 @@ class Module:
     def set_extra_state(self, state: Any) -> None:
         """Set extra state contained in the loaded `state_dict`.
 
-        This function is called from :func:`load_state_dict` to handle any extra state
-        found within the `state_dict`. Implement this function and a corresponding
-        :func:`get_extra_state` for your module if you need to store extra state within
-        its `state_dict`.
+        This function is called from [`load_state_dict`][..load_state_dict] to handle
+        any extra state found within the `state_dict`. Implement this function and a
+        corresponding [`get_extra_state`][..get_extra_state] for your module if you need
+        to store extra state within its `state_dict`.
 
         Args:
             state (dict): Extra state from the `state_dict`.
@@ -1592,15 +1627,14 @@ class Module:
         r"""Return an iterator over module buffers.
 
         Args:
-            recurse (bool): if True, then yields buffers of this module
+            recurse: if `True`, then yields buffers of this module
                 and all submodules. Otherwise, yields only buffers that
                 are direct members of this module.
 
         Yields:
-            hf.Variable: module buffer
+            Module buffer
 
-        Example::
-
+        Examples:
             >>> for buf in model.buffers():
             >>>     print(type(buf), buf.data)
             <class 'afnio.Variable'> ("Structure your answer as JSON.")
@@ -1617,17 +1651,16 @@ class Module:
 
         Args:
             prefix (str): prefix to prepend to all buffer names.
-            recurse (bool, optional): if True, then yields buffers of this module
+            recurse (bool, optional): if `True`, then yields buffers of this module
                 and all submodules. Otherwise, yields only buffers that
-                are direct members of this module. Defaults to True.
+                are direct members of this module. Defaults to `True`.
             remove_duplicate (bool, optional): whether to remove the duplicated buffers
-                in the result. Defaults to True.
+                in the result. Defaults to `True`.
 
         Yields:
-            (str, hf.Variable): Tuple containing the name and buffer
+            Tuple containing the name and buffer
 
-        Example::
-
+        Examples:
             >>> for name, buf in self.named_buffers():
             >>>     if "format_type" in name:
             >>>         print(param.data)
@@ -1641,20 +1674,19 @@ class Module:
         yield from gen
 
     def parameters(self, recurse: bool = True) -> Iterator[Parameter]:
-        r"""Return an iterator over module parameters.
+        """Return an iterator over module parameters.
 
         This is typically passed to an optimizer.
 
         Args:
-            recurse (bool): if True, then yields parameters of this module
+            recurse (bool): if `True`, then yields parameters of this module
                 and all submodules. Otherwise, yields only parameters that
                 are direct members of this module.
 
         Yields:
-            Parameter: module parameter
+            Module parameter
 
-        Example::
-
+        Examples:
             >>> for param in pipeline.parameters():
             >>>     print(type(param), param.data)
             <class 'cog.Parameter'> ("You are a doctor.")
@@ -1666,22 +1698,21 @@ class Module:
     def named_parameters(
         self, prefix: str = "", recurse: bool = True, remove_duplicate: bool = True
     ) -> Iterator[Tuple[str, Parameter]]:
-        r"""Return an iterator over module parameters, yielding both the name of the
+        """Return an iterator over module parameters, yielding both the name of the
         parameter as well as the parameter itself.
 
         Args:
             prefix (str): prefix to prepend to all parameter names.
-            recurse (bool): if True, then yields parameters of this module
+            recurse (bool): if `True`, then yields parameters of this module
                 and all submodules. Otherwise, yields only parameters that
                 are direct members of this module.
             remove_duplicate (bool, optional): whether to remove the duplicated
-                parameters in the result. Defaults to True.
+                parameters in the result. Defaults to `True`.
 
         Yields:
-            (str, Parameter): Tuple containing the name and parameter
+            Tuple containing the name and parameter
 
-        Example::
-
+        Examples:
             >>> for name, param in self.named_parameters():
             >>>     if "prompt" in name:
             >>>         print(param.data)
@@ -1695,20 +1726,19 @@ class Module:
         yield from gen
 
     def chats(self, recurse: bool = True) -> Iterator[MultiTurnMessages]:
-        r"""Return an iterator over module multi-turn chats.
+        """Return an iterator over module multi-turn chats.
 
         This is typically passed to an optimizer.
 
         Args:
-            recurse (bool): if True, then yields chats of this module
+            recurse (bool): if `True`, then yields chats of this module
                 and all submodules. Otherwise, yields only chats that
                 are direct members of this module.
 
         Yields:
-            MultiTurnMessages: module chats
+            Module chats
 
-        Example::
-
+        Examples:
             >>> for chat in pipeline.chats():
             >>>     print(type(chat), chat)
             <class 'cog.MultiTurnMessages'> [{'role': 'system', 'content': [Variable(data=You are a doctor., role=system instruction, requires_grad=False)]}, {'role': 'user', 'content': [Variable(data=Is {item} a disease?, role=user query, requires_grad=False)]}]
@@ -1719,23 +1749,22 @@ class Module:
 
     def named_chats(
         self, prefix: str = "", recurse: bool = True, remove_duplicate: bool = True
-    ) -> Iterator[MultiTurnMessages]:
-        r"""Return an iterator over module multi-turn chats, yielding both
+    ) -> Iterator[Tuple[str, MultiTurnMessages]]:
+        """Return an iterator over module multi-turn chats, yielding both
         the name of chat as well as the chat itself.
 
         Args:
             prefix (str): prefix to prepend to all chat names.
-            recurse (bool): if True, then yields chats of this module
+            recurse (bool): if `True`, then yields chats of this module
                 and all submodules. Otherwise, yields only chats that
                 are direct members of this module.
             remove_duplicate (bool, optional): whether to remove the duplicated
-                chats in the result. Defaults to True.
+                chats in the result. Defaults to `True`.
 
         Yields:
-            (str, MultiTurnMessages): Tuple containing the name and chat
+            Tuple containing the name and chat
 
-        Example::
-
+        Examples:
             >>> for name, chat in self.named_chats():
             >>>     if "messages" in name:
             >>>         print(messages[0]["role"])
@@ -1749,18 +1778,17 @@ class Module:
         yield from gen
 
     def models(self, recurse: bool = True) -> Iterator[BaseModel]:
-        r"""Return an iterator over module language model clients.
+        """Return an iterator over module language model clients.
 
         Args:
-            recurse (bool): if True, then yields models of this module
+            recurse (bool): if `True`, then yields models of this module
                 and all submodules. Otherwise, yields only models that
                 are direct members of this module.
 
         Yields:
-            BaseModel: module model
+            Module model
 
-        Example::
-
+        Examples:
             >>> for model in pipeline.models():
             >>>     print(type(model))
             <class 'afnio.models.openai.AsyncOpenAI'>
@@ -1771,22 +1799,21 @@ class Module:
     def named_models(
         self, prefix: str = "", recurse: bool = True, remove_duplicate: bool = True
     ) -> Iterator[Tuple[str, BaseModel]]:
-        r"""Return an iterator over module model clients, yielding both the name of the
+        """Return an iterator over module model clients, yielding both the name of the
         model as well as the model itself.
 
         Args:
             prefix (str): prefix to prepend to all model names.
-            recurse (bool): if True, then yields models of this module
+            recurse (bool): if `True`, then yields models of this module
                 and all submodules. Otherwise, yields only models that
                 are direct members of this module.
             remove_duplicate (bool, optional): whether to remove the duplicated
-                models in the result. Defaults to True.
+                models in the result. Defaults to `True`.
 
         Yields:
-            (str, BaseModel): Tuple containing the name and model
+            Tuple containing the name and model
 
-        Example::
-
+        Examples:
             >>> for name, model in self.named_models():
             >>>     print(name, type(model))
             model_client <class 'afnio.models.openai.AsyncOpenAI'>
@@ -1800,17 +1827,17 @@ class Module:
         yield from gen
 
     def completion_configs(self, recurse: bool = True) -> Iterator[Dict[str, Any]]:
-        r"""Return an iterator over registered completion configs.
+        """Return an iterator over registered completion configs.
 
         Args:
-            recurse (bool): if True, then yields completion configs of this module
+            recurse (bool): if `True`, then yields completion configs of this module
                 and all submodules. Otherwise, yields only completion configs that
                 are direct members of this module.
 
         Yields:
-            dict: completion arguments
+            Completion arguments
 
-        Example::
+        Examples:
             >>> for config in model.completion_configs():
             >>>     print(config)
             {"model": "gpt-4o", "seed": 42, "temperature": 0}
@@ -1821,22 +1848,21 @@ class Module:
     def named_completion_configs(
         self, prefix: str = "", recurse: bool = True, remove_duplicate: bool = True
     ) -> Iterator[Tuple[str, Dict[str, Any]]]:
-        r"""Return an iterator over module completion configs, yielding both the name of
+        """Return an iterator over module completion configs, yielding both the name of
         the completion config as well as the completion config itself.
 
         Args:
             prefix (str): prefix to prepend to all completion config names.
-            recurse (bool): if True, then yields completion configs of this module
+            recurse (bool): if `True`, then yields completion configs of this module
                 and all submodules. Otherwise, yields only completion configs that
                 are direct members of this module.
             remove_duplicate (bool, optional): whether to remove the duplicated
-                completion configs in the result. Defaults to True.
+                completion configs in the result. Defaults to `True`.
 
         Yields:
-            (str, dict): Tuple containing the name and completion configs
+            Tuple containing the name and completion configs
 
-        Example::
-
+        Examples:
             >>> for name, config in self.named_completion_configs():
             >>>     print(name, type(config))
             chat.completion_args {'model': 'gpt-4o', 'seed': 42, 'temperature': 0}
@@ -1850,17 +1876,17 @@ class Module:
         yield from gen
 
     def functions(self, recurse: bool = True) -> Iterator[Dict[str, Any]]:
-        r"""Return an iterator over registered functions.
+        """Return an iterator over registered functions.
 
         Args:
-            recurse (bool): if True, then yields functions of this module
+            recurse (bool): if `True`, then yields functions of this module
                 and all submodules. Otherwise, yields only functions that
                 are direct members of this module.
 
         Yields:
-            Callable: functions
+            Functions
 
-        Example::
+        Examples:
             >>> for func in model.functions():
             >>>     print(func)
             <built-in function sum>
@@ -1872,22 +1898,21 @@ class Module:
     def named_functions(
         self, prefix: str = "", recurse: bool = True, remove_duplicate: bool = True
     ) -> Iterator[Tuple[str, Dict[str, Any]]]:
-        r"""Return an iterator over module functions, yielding both the name of
+        """Return an iterator over module functions, yielding both the name of
         the function as well as the function itself.
 
         Args:
             prefix (str): prefix to prepend to all function names.
-            recurse (bool): if True, then yields functions of this module
+            recurse (bool): if `True`, then yields functions of this module
                 and all submodules. Otherwise, yields only functions that
                 are direct members of this module.
             remove_duplicate (bool, optional): whether to remove the duplicated
-                functions in the result. Defaults to True.
+                functions in the result. Defaults to `True`.
 
         Yields:
-            (str, Callable): Tuple containing the name and functions
+            Tuple containing the name and functions
 
-        Example::
-
+        Examples:
             >>> for name, func in self.named_functions():
             >>>     print(name, func)
             reduction_fn <built-in function sum>
@@ -1902,20 +1927,20 @@ class Module:
         yield from gen
 
     def children(self) -> Iterator["Module"]:
-        r"""Return an iterator over immediate children modules.
+        """Return an iterator over immediate children modules.
 
         Yields:
-            Module: a child module
+            A child module
         """
         for _, module in self.named_children():
             yield module
 
     def named_children(self) -> Iterator[Tuple[str, "Module"]]:
-        r"""Return an iterator over immediate children modules, yielding both the name
+        """Return an iterator over immediate children modules, yielding both the name
         of the module as well as the module itself.
 
         Yields:
-            (str, Module): Tuple containing a name and child module
+            Tuple containing a name and child module
         """
         memo = set()
         for name, module in self._modules.items():
@@ -1924,17 +1949,16 @@ class Module:
                 yield name, module
 
     def modules(self) -> Iterator["Module"]:
-        r"""Return an iterator over all modules in the network.
+        """Return an iterator over all modules in the network.
 
         Yields:
-            Module: a module in the network
+            A module in the network
 
         Note:
             Duplicate modules are returned only once. In the following
-            example, ``add`` will be returned only once.
+            example, `add` will be returned only once.
 
-        Example::
-
+        Examples:
             >>> class MyPipeline(cog.Module):
             ...     def __init__(self):
             ...         super().__init__()
@@ -1962,8 +1986,8 @@ class Module:
         memo: Optional[Set["Module"]] = None,
         prefix: str = "",
         remove_duplicate: bool = True,
-    ):
-        r"""Return an iterator over all modules in the network, yielding both
+    ) -> Iterator[Tuple[str, "Module"]]:
+        """Return an iterator over all modules in the network, yielding both
         the name of the module as well as the module itself.
 
         Args:
@@ -1973,14 +1997,13 @@ class Module:
                 in the result or not
 
         Yields:
-            (str, Module): Tuple of name and module
+            Tuple of name and module
 
         Note:
             Duplicate modules are returned only once. In the following
-            example, ``add`` will be returned only once.
+            example, `add` will be returned only once.
 
-        Example::
-
+        Examples:
             >>> class MyPipeline(cog.Module):
             ...     def __init__(self):
             ...     super().__init__()
@@ -1999,8 +2022,6 @@ class Module:
             (module2): Module()
             ))
             1 -> ('module1', Module())
-
-        Example::
 
             >>> class MyPipeline(cog.Module):
             ...     def __init__(self):
@@ -2037,18 +2058,17 @@ class Module:
                 )
 
     def train(self: T, mode: bool = True) -> T:
-        r"""Set the module in training mode.
+        """Set the module in training mode.
 
         This has any effect only on certain modules. See documentations of
         particular modules for details of their behaviors in training/evaluation
         mode, if they are affected.
 
         Args:
-            mode (bool): whether to set training mode (``True``) or evaluation
-                         mode (``False``). Default: ``True``.
+            mode: whether to set training mode (`True`) or evaluation mode (`False`).
 
         Returns:
-            Module: self
+            self (Module): The module itself.
         """
         if not isinstance(mode, bool):
             raise ValueError("Training mode is expected to be boolean.")
@@ -2058,45 +2078,49 @@ class Module:
         return self
 
     def eval(self: T) -> T:
-        r"""Set the module in evaluation mode.
+        """Set the module in evaluation mode.
 
         This has any effect only on certain modules. See documentations of
         particular modules for details of their behaviors in training/evaluation
         mode, if they are affected.
 
-        This is equivalent with
-        :meth:`self.train(False) <afnio.cognitive.Module.train>`.
+        This is equivalent with calling `self.train(False)`.
+        See [`train`][..train] for more details.
 
         Returns:
-            Module: self
+            self (Module): The module itself.
         """
         return self.train(False)
 
     def requires_grad_(self: T, requires_grad: bool = True) -> T:
-        r"""Change if autodiff should record operations on parameters and chats
+        """Change if autodiff should record operations on parameters and chats
         in this module.
 
-        This method sets the :attr:`requires_grad` attributes of all module parameters
-        in-place. It also sets the :attr:`requires_grad` attributes of all the
+        This method sets the [`requires_grad`][afnio.Variable.requires_grad] attributes
+        of all module parameters in-place. It also sets the
+        [`requires_grad`][afnio.Variable.requires_grad] attributes of all the
         `Variables` within the content of multi-turn chats.
 
         **Effect on Parameters:**
-            - Sets :attr:`requires_grad` for each registered parameter in the module.
+
+        - Sets [`requires_grad`][afnio.Variable.requires_grad] for each registered
+            parameter in the module.
 
         **Effect on Chats:**
-            - Iterates through all multi-turn chats and sets :attr:`requires_grad`
-            for each `Variable` in the "content" key of the chat's message.
+
+        - Iterates through all multi-turn chats and sets
+            [`requires_grad`][afnio.Variable.requires_grad] for each `Variable` in
+            the `"content"` key of the chat's message.
 
         This method is helpful for freezing part of the module for finetuning
         or training parts of a model individually.
 
         Args:
-            requires_grad (bool): Whether autodiff should record operations on
-                                  parameters and chats in this module.
-                                  Default: ``True``.
+            requires_grad: Whether autodiff should record operations on parameters and
+                chats in this module.
 
         Returns:
-            Module: self
+            self (Module): The module itself.
         """
         # Set requires_grad on all parameters
         for p in self.parameters():
@@ -2111,7 +2135,7 @@ class Module:
         return self
 
     def empty_grad(self) -> None:
-        r"""Reset gradients of all model parameters and content variables
+        """Reset gradients of all model parameters and content variables
         in chats' messages.
 
         This method is useful for clearing out gradients before starting a new
@@ -2132,26 +2156,31 @@ class Module:
                         variable.grad = []
 
     def training_step(self, batch: Any, batch_idx: int) -> STEP_OUTPUT:
-        r"""Perform a single training step.
+        """Perform a single training step.
 
         This method should be implemented in subclasses to define the training logic.
-        It is called by the :class:`~afnio.trainer.trainer.Trainer`
+        It is called by the [`Trainer`][afnio.trainer.trainer.Trainer]
         during the training loop.
 
         Args:
-            batch: The output of your data iterable,
-                normally a :class:`~afnio.util.data.DataLoader`.
+            batch: The output of your data iterable, normally
+                a [`DataLoader`][afnio.util.data.DataLoader].
             batch_idx: The index of this batch.
 
         Returns:
-            - Tuple[Variable, Variable]: The loss as a tuple of two Variables:
-                - The evaluation `score` (a Variable containing the loss value).
-                - The `explanation` (a Variable containing a string explanation of the
-                  evaluation result).
-            - dict: A dictionary. Can include any keys, but must include
-                the key ``'loss'`` containing a tuple of two Variables
+            The result of the training step (see below below note for details).
+
+        Notes:
+            The return value can be one of the following:
+
+            - `Tuple[Variable, Variable]`: The loss as a tuple of two `Variable`s:
+                - The evaluation `score` (a `Variable` containing the loss value).
+                - The `explanation` (a `Variable` containing a string explanation
+                    of the evaluation result).
+            - `dict`: A dictionary. Can include any keys, but must include
+                the key `'loss'` containing a tuple of two `Variable`s
                 (`score` and `explanation`).
-            - None: Skip to the next batch.
+            - `None`: Skip to the next batch.
 
         Raises:
             NotImplementedError: If not implemented in a subclass.
@@ -2161,26 +2190,31 @@ class Module:
         )
 
     def validation_step(self, batch: Any, batch_idx: int) -> STEP_OUTPUT:
-        r"""Perform a single validation step.
+        """Perform a single validation step.
 
         This method should be implemented in subclasses to define the validation logic.
-        It is called by the :class:`~afnio.trainer.trainer.Trainer`
+        It is called by the [`Trainer`][afnio.trainer.trainer.Trainer]
         during the validation loop.
 
         Args:
             batch: The output of your data iterable,
-                normally a :class:`~afnio.util.data.DataLoader`.
+                normally a [`DataLoader`][afnio.util.data.DataLoader].
             batch_idx: The index of this batch.
 
         Returns:
-            - Tuple[Variable, Variable]: The loss as a tuple of two Variables:
-                - The evaluation `score` (a Variable containing the loss value).
-                - The `explanation` (a Variable containing a string explanation of the
-                  evaluation result).
-            - dict: A dictionary. Can include any keys, but must include
-                the key ``'loss'`` containing a tuple of two Variables
+            The result of the validation step (see below below note for details).
+
+        Notes:
+            The return value can be one of the following:
+
+            - `Tuple[Variable, Variable]`: The loss as a tuple of two `Variable`s:
+                - The evaluation `score` (a `Variable` containing the loss value).
+                - The `explanation` (a `Variable` containing a string explanation
+                    of the evaluation result).
+            - `dict`: A dictionary. Can include any keys, but must include
+                the key `'loss'` containing a tuple of two `Variable`s
                 (`score` and `explanation`).
-            - None: Skip to the next batch.
+            - `None`: Skip to the next batch.
 
         Raises:
             NotImplementedError: If not implemented in a subclass.
@@ -2190,24 +2224,29 @@ class Module:
         )
 
     def test_step(self, batch: Any, batch_idx: int) -> STEP_OUTPUT:
-        r"""Perform a single test step.
+        """Perform a single test step.
 
         This method should be implemented in subclasses to define the test logic.
-        It is called by the :class:`~afnio.trainer.trainer.Trainer`
+        It is called by the [`Trainer`][afnio.trainer.trainer.Trainer]
         during the testing loop.
 
         Args:
             batch: The output of your data iterable,
-                normally a :class:`~afnio.util.data.DataLoader`.
+                normally a [`DataLoader`][afnio.util.data.DataLoader].
             batch_idx: The index of this batch.
 
         Returns:
-            - Tuple[Variable, Variable]: The loss as a tuple of two Variables:
-                - The evaluation `score` (a Variable containing the loss value).
-                - The `explanation` (a Variable containing a string explanation of the
-                  evaluation result).
-            - dict: A dictionary. Can include any keys, but must include
-                the key ``'loss'`` containing a tuple of two Variables
+            The result of the test step (see below below note for details).
+
+        Notes:
+            The return value can be one of the following:
+
+            - `Tuple[Variable, Variable]`: The loss as a tuple of two `Variable`s:
+                - The evaluation `score` (a `Variable` containing the loss value).
+                - The `explanation` (a `Variable` containing a string explanation
+                    of the evaluation result).
+            - `dict`: A dictionary. Can include any keys, but must include
+                the key `'loss'` containing a tuple of two `Variable`s
                 (`score` and `explanation`).
             - None: Skip to the next batch.
 
@@ -2219,14 +2258,14 @@ class Module:
         )
 
     def configure_optimizers(self) -> Optimizer:
-        r"""Configure and return the optimizer for this module.
+        """Configure and return the optimizer for this module.
 
         This method should be implemented in subclasses to define the optimizer
-        configuration. It is called by the :class:`~afnio.trainer.trainer.Trainer`
+        configuration. It is called by the [`Trainer`][afnio.trainer.trainer.Trainer]
         to set up the optimization routine.
 
         Returns:
-            Optimizer: An instance of an optimizer configured for this module.
+            An instance of an optimizer configured for this module.
 
         Raises:
             NotImplementedError: If not implemented in a subclass.
@@ -2236,18 +2275,17 @@ class Module:
         )
 
     def optimizers(self) -> Union[Optimizer, List[Optimizer]]:
-        r"""Returns the optimizer(s) that are being used during training. Useful for
+        """Returns the optimizer(s) that are being used during training. Useful for
         manual optimization.
 
         This method is useful for accessing the optimizer(s) configured in the
-        :meth:`configure_optimizers` method by the :meth:`~afnio.trainer.trainer.Trainer.fit`
-        method.
+        [`configure_optimizers`][..configure_optimizers] method by the
+        [`Trainer.fit()`][afnio.trainer.trainer.Trainer.fit] method.
 
         Returns:
-            Union[Optimizer, List[Optimizer]]: The optimizer(s) used by this module.
+            The optimizer(s) used by this module.
 
-        Example::
-
+        Examples:
             >>> optimizers = model.optimizers()
             >>> for optimizer in optimizers:
             >>>     print(optimizer)

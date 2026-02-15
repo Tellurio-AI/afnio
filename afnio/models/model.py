@@ -28,6 +28,21 @@ class BaseModel(ABC):
         config: Optional[dict] = None,
         usage: Optional[dict] = None,
     ):
+        """Initializes the `BaseModel` instance.
+
+        Args:
+            provider: The name of the model provider (e.g., `"openai"`, `"anthropic"`).
+            config: A dictionary containing provider-specific configuration parameters,
+                such as model name, temperature, max tokens, etc. This is an internal
+                implementation detail used by `afnio` to create a `BaseModel` instance
+                on the backend, and is not intended to be set directly by users.
+                Subclasses can define their own expected configuration parameters and
+                should ensure that they are included in this dictionary when
+                initializing the base class.
+            usage: A dictionary to track token usage and cost information. It is
+                typically initialized by subclasses with provider-specific usage metrics
+                and cost structure.
+        """
         self.provider = provider
         self._config = config or {}
         self._usage = usage or {}
@@ -68,23 +83,27 @@ class BaseModel(ABC):
             raise
 
     def get_provider(self) -> Optional[str]:
-        """Returns the model provider name."""
+        """Returns the model provider name.
+
+        Returns:
+            provider: The name of the model provider (e.g., `"openai"`, `"anthropic"`),
+                or None if not set.
+        """
         return self.provider
 
     def get_config(self) -> Dict[str, Union[str, float, int]]:
-        """
-        Returns the model configuration.
+        """Returns the model configuration.
+
         This includes the model name, temperature, max tokens, and other
         parameters that are used to configure the model's behavior.
 
         Returns:
-            dict: A dictionary containing the model's configuration parameters.
+            A dictionary containing the model's configuration parameters.
         """
         return self._config
 
     def update_usage(self, usage: Dict[str, int], model_name: str = None) -> None:
-        """
-        Updates the internal token usage statistics and cost.
+        """Updates the internal token usage statistics and cost.
 
         Each model provider (e.g., OpenAI, Anthropic) may have a different usage format.
         This method should be implemented by subclasses to ensure correct parsing
@@ -110,14 +129,13 @@ class BaseModel(ABC):
         raise NotImplementedError
 
     def get_usage(self) -> Dict[str, int]:
-        """
-        Retrieves the current token usage statistics and cost (in USD).
+        """Retrieves the current token usage statistics and cost (in USD).
 
         Returns:
-            Dict[str, int]: A dictionary containing cumulative token usage
-                statistics since the model instance was initialized.
+            A dictionary containing cumulative token usage statistics since the model \
+            instance was initialized.
 
-        Example:
+        Examples:
             >>> model.get_usage()
             {
                 'prompt_tokens': 1500,
@@ -129,8 +147,7 @@ class BaseModel(ABC):
         return self._usage.copy()
 
     def clear_usage(self) -> None:
-        """
-        Clears the token usage statistics.
+        """Clears the token usage statistics.
 
         This resets all numerical values in the usage dictionary to zero (including
         nested values), while preserving the dictionary structure.
@@ -164,9 +181,6 @@ class BaseModel(ABC):
             raise
 
     def __deepcopy__(self, memo):
-        """
-        Custom deepcopy to save only the class type and metadata like usage.
-        """
         if id(self) in memo:
             return memo[id(self)]
         # Save only the class type and any necessary metadata (e.g., usage details)
@@ -189,6 +203,14 @@ class TextCompletionModel(BaseModel):
     """
 
     def __init__(self, provider: str = None, **kwargs):
+        """Initializes the `TextCompletionModel` instance.
+
+        Args:
+            provider: The name of the model provider (e.g., `"openai"`, `"anthropic"`).
+            **kwargs: Recognized/expected keys are `usage` (a dictionary to track token
+                usage and cost information) and any provider-specific configuration
+                parameters.
+        """
         super().__init__(provider=provider, **kwargs)
 
     async def acomplete(self, prompt: str, **kwargs) -> str:
@@ -196,20 +218,21 @@ class TextCompletionModel(BaseModel):
         Asynchronous method to generate a completion for the given prompt.
 
         Args:
-            prompt (str): The input text for which the model should generate
-                a completion.
+            prompt: The input text for which the model should generate a completion.
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            str: A string containing the generated completion.
+            A string containing the generated completion.
         """
         raise NotImplementedError
 
@@ -218,20 +241,21 @@ class TextCompletionModel(BaseModel):
         Synchronous method to generate a completion for the given prompt.
 
         Args:
-            prompt (str): The input text for which the model should generate
-                a completion.
+            prompt: The input text for which the model should generate a completion.
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            str: A string containing the generated completion.
+            A string containing the generated completion.
         """
         raise NotImplementedError
 
@@ -245,6 +269,14 @@ class ChatCompletionModel(BaseModel):
     """
 
     def __init__(self, provider: str = None, **kwargs):
+        """Initializes the `ChatCompletionModel` instance.
+
+        Args:
+            provider: The name of the model provider (e.g., `"openai"`, `"anthropic"`).
+            **kwargs: Recognized/expected keys are `usage` (a dictionary to track token
+                usage and cost information) and any provider-specific configuration
+                parameters.
+        """
         super().__init__(provider=provider, **kwargs)
 
     # TODO: Add link to `API documentation` for kwargs of each supported model
@@ -253,21 +285,23 @@ class ChatCompletionModel(BaseModel):
         Asynchronous method to handle chat-based interactions with the model.
 
         Args:
-            messages (List[Dict[str, str]]): A list of messages, where each message
-                is represented as a dictionary with "role" (e.g., "user", "system")
-                and "content" (the text of the message).
+            messages: A list of messages, where each message is represented as a
+                dictionary with `"role"` (e.g., `"user"`, `"system"`) and `"content"`
+                (the text of the message).
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            str: A string containing the model's response to the chat messages.
+            A string containing the model's response to the chat messages.
         """
         raise NotImplementedError
 
@@ -276,21 +310,23 @@ class ChatCompletionModel(BaseModel):
         Synchronous method to handle chat-based interactions with the model.
 
         Args:
-            messages (List[Dict[str, str]]): A list of messages, where each message
-                is represented as a dictionary with "role" (e.g., "user", "system")
-                and "content" (the text of the message).
+            messages: A list of messages, where each message is represented as a
+                dictionary with `"role"` (e.g., `"user"`, `"system"`) and `"content"`
+                (the text of the message).
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            str: A string containing the model's response to the chat messages.
+            A string containing the model's response to the chat messages.
         """
         raise NotImplementedError
 
@@ -302,6 +338,14 @@ class EmbeddingModel(BaseModel):
     """
 
     def __init__(self, provider: str = None, **kwargs):
+        """Initializes the `EmbeddingModel` instance.
+
+        Args:
+            provider: The name of the model provider (e.g., `"openai"`, `"anthropic"`).
+            **kwargs: Recognized/expected keys are `usage` (a dictionary to track token
+                usage and cost information) and any provider-specific configuration
+                parameters.
+        """
         super().__init__(provider=provider, **kwargs)
 
     async def aembed(self, input: List[str], **kwargs) -> List[List[float]]:
@@ -309,21 +353,22 @@ class EmbeddingModel(BaseModel):
         Asynchronous method to generate embeddings for the given input texts.
 
         Args:
-            input (List[str]): A list of input strings for which embeddings
-                should be generated.
+            input: A list of input strings for which embeddings should be generated.
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            List[List[float]]: A list of embeddings, where each embedding is represented
-                as a list of floats corresponding to the input strings.
+            A list of embeddings, where each embedding is represented \
+            as a list of floats corresponding to the input strings.
         """
         raise NotImplementedError
 
@@ -332,20 +377,21 @@ class EmbeddingModel(BaseModel):
         Synchronous method to generate embeddings for the given input texts.
 
         Args:
-            input (List[str]): A list of input strings for which embeddings
-                should be generated.
+            input: A list of input strings for which embeddings should be generated.
             **kwargs: Additional parameters to configure the model's behavior during
                 chat completion. This may include options such as:
-                - model (str): The model to use (e.g., "gpt-4o").
-                - temperature (float): Amount of randomness injected into the response.
-                - max_completion_tokens (int): Maximum number of tokens to generate.
+
+                - model (`str`): The model to use (e.g., `"gpt-4o"`).
+                - temperature (`float`): Amount of randomness injected into
+                    the response.
+                - max_completion_tokens (`int`): Maximum number of tokens to generate.
                 - etc.
 
                 For a complete list of supported parameters for each model, refer to the
                 respective API documentation.
 
         Returns:
-            List[List[float]]: A list of embeddings, where each embedding is represented
-                as a list of floats corresponding to the input strings.
+            A list of embeddings, where each embedding is represented \
+            as a list of floats corresponding to the input strings.
         """
         raise NotImplementedError

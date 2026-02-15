@@ -1,12 +1,38 @@
+---
+icon: lucide/database
+---
+
 # Datasets and DataLoaders
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
+Code for processing data samples can quickly become complex and difficult to maintain.
+For better readability and modularity, it's best to keep your dataset code decoupled
+from your agent training code. Afnio provides two data primitives,`afnio.utils.data.Dataset`
+and `afnio.utils.data.DataLoader`, which allow you to use pre-loaded datasets as well
+as your own data. `Dataset` stores the samples and their corresponding labels, while
+`DataLoader` wraps an iterable around the `Dataset` to enable easy access, batching
+and shuffling of samples. These tools help you organize, preprocess, and batch your
+data for agent workflows, evaluation, and optimization.
+
+Afnio also includes several pre-loaded datasets (such as TREC), which subclass `afnio.utils.data.Dataset` and provide dataset-specific functionality. These built-in datasets are useful for prototyping and benchmarking your agents. Explore the available datasets here: [afnio.utils.datasets](../api/afnio/utils/datasets).
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
 ```
 
-Code for processing data samples can quickly become complex and difficult to maintain. For better readability and modularity, it's best to keep your dataset code decoupled from your agent training code. Afnio provides two data primitives, `afnio.utils.data.Dataset` and `afnio.utils.data.DataLoader`, which allow you to use pre-loaded datasets as well as your own data. `Dataset` stores the samples and their corresponding labels, while `DataLoader` wraps an iterable around the `Dataset` to enable easy access, batching and shuffling of samples. These tools help you organize, preprocess, and batch your data for agent workflows, evaluation, and optimization.
+_Output:_
 
-Afnio also includes several pre-loaded datasets (such as TREC), which subclass `afnio.utils.data.Dataset` and provide dataset-specific functionality. These built-in datasets are useful for prototyping and benchmarking your agents. Explore the available datasets here: [afnio.utils.datasets](../../generated/afnio.utils.datasets).
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 
@@ -185,13 +211,13 @@ Sentiment: positive
 Categories: {"routine_maintenance_requests": false, "customer_feedback_and_complaints": false, "training_and_support_requests": false, "quality_and_safety_concerns": false, "sustainability_and_environmental_practices": true, "cleaning_services_scheduling": false, "specialized_cleaning_services": false, "emergency_repair_services": false, "facility_management_issues": false, "general_inquiries": false}
 ```
 
-```{note}
-The `DataLoader` automatically batches your dataset outputs:
-- For tuples, each element is grouped into a list, so a batch of `(input, label)` becomes `([input1, input2], [label1, label2])`.
-- For dictionaries, each key is grouped into a list, resulting in `{'key': [value1, value2]}` for each key.
-- For `Variable` objects, the `.data` fields are combined into a list, creating a single `Variable` whose `.data` is a list of the original values. The `role` and `requires_grad` attributes are inherited from the first item in the batch.
-  For example, batching `[Variable(data="a"), Variable(data="b")]` produces `Variable(data=["a", "b"])`.
-```
+!!! note
+
+    The `DataLoader` automatically batches your dataset outputs:
+    - For tuples, each element is grouped into a list, so a batch of `(input, label)` becomes `([input1, input2], [label1, label2])`.
+    - For dictionaries, each key is grouped into a list, resulting in `{'key': [value1, value2]}` for each key.
+    - For `Variable` objects, the `.data` fields are combined into a list, creating a single `Variable` whose `.data` is a list of the original values. The `role` and `requires_grad` attributes are inherited from the first item in the batch.
+    For example, batching `[Variable(data="a"), Variable(data="b")]` produces `Variable(data=["a", "b"])`.
 
 ---
 

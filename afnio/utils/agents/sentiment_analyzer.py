@@ -26,6 +26,32 @@ SENTIMENT_RESPONSE_FORMAT = {
 
 
 class SentimentAnalyzer(cog.Module):
+    """
+    An agent that uses the [`ChatCompletion`][afnio.cognitive.ChatCompletion] module
+    to analyze the sentiment of input messages. The sentiment is classified into
+    three categories: positive, neutral, or negative.
+
+    Examples:
+        >>> import os
+        >>>
+        >>> import afnio
+        >>> import afnio.utils.agents as agents
+        >>> from afnio.models.openai import AsyncOpenAI
+        >>>
+        >>> os.environ["OPENAI_API_KEY"] = "sk-..."  # Replace with your actual key
+        >>>
+        >>> fwd_model = AsyncOpenAI()
+        >>> agent = agents.SentimentAnalyzer()
+        >>>
+        >>> response = agent(
+        ...     fwd_model,
+        ...     inputs={"message": "I've been a satisfied client of ProCare for a year"},
+        ...     model="gpt-4.1-nano",
+        ...     temperature=0.0,
+        ... )
+        >>> print(response.data)
+        {"sentiment":"positive"}
+    """  # noqa: E501
 
     def __init__(self):
         super().__init__()

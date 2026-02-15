@@ -36,57 +36,63 @@ def backward(
     create_graph: bool = False,
     inputs: Optional[_VariableOrVariablesOrGradEdge] = None,
 ) -> None:
-    r"""Computes the sum of gradients of given variables with respect to graph
+    """
+    Computes the sum of gradients of given variables with respect to graph
     leaves.
 
-    The graph is differentiated using the chain rule. If any of ``variables``
+    The graph is differentiated using the chain rule. If any of `variables`
     are non-scalar (i.e. their data has more than one element) and require
     gradient, then the Jacobian-vector product would be computed, in this
-    case the function additionally requires specifying ``grad_variables``.
+    case the function additionally requires specifying `grad_variables`.
     It should be a sequence of matching length, that contains the "vector"
     in the Jacobian-vector product, usually the gradient of the differentiated
-    function w.r.t. corresponding variables (``None`` is an acceptable value for
+    function w.r.t. corresponding variables (`None` is an acceptable value for
     all variables that don't need gradient variables).
 
-    This function accumulates gradients in the leaves - you might need to zero
-    ``.grad`` attributes or set them to ``None`` before calling it.
+    This function accumulates gradients in the leaf variables; each call to
+    `backward` appends new gradient values to the [`grad`][...Variable.grad] list.
+    Clear existing gradients before calling it again if accumulation is not desired.
 
-    .. note::
-
-        Using this method with ``create_graph=True`` will create a reference cycle
+    Note:
+        Using this method with `create_graph=True` will create a reference cycle
         between the parameter and its gradient which can cause a memory leak.
-        We recommend using ``autodiff.grad`` when creating the graph to avoid this.
-        If you have to use this function, make sure to reset the ``.grad`` fields of
-        your parameters to ``None`` after use to break the cycle and avoid the leak.
+        We recommend using `autodiff.grad` when creating the graph to avoid this.
+        If you have to use this function, make sure to reset the
+        [`grad`][...Variable.grad] fields of your parameters to `None` after use
+        to break the cycle and avoid the leak.
 
-    .. note::
-
-        When ``inputs`` are provided, each input must be a leaf variable. If any
-        input is not a leaf, a ``RuntimeError`` is raised.
+    Note:
+        When `inputs` are provided, each input must be a leaf variable. If any
+        input is not a leaf, a `RuntimeError` is raised.
 
     Args:
-        variables (Sequence[Variables] or Variable): Variables of which the derivative
-            will be computed.
-        grad_variables (Sequence[Variable or None] or Variable, optional): The "vector"
+        variables (Union[Variable, Sequence[Variable]]): Variables of which
+            the derivative will be computed.
+        grad_variables (Optional[Union[Variable, Sequence[Variable]]]): The "vector"
             in the Jacobian-vector product, usually gradients w.r.t. each element of
             corresponding variables. None values can be specified for scalar Variables
             or ones that don't require grad. If a None value would be acceptable for all
             grad_variables, then this argument is optional.
-        retain_graph (bool, optional): If ``False``, the graph used to compute the grads
-            will be freed. Setting this to ``True`` retains the graph, allowing for
-            additional backward calls on the same graph, useful for example for
-            multi-task learning where you have multiple losses. However, retaining the
-            graph is not needed in nearly all cases and can be worked around in a much
-            more efficient way. Defaults to the value of ``create_graph``.
-        create_graph (bool, optional): If ``True``, graph of the derivative will
-            be constructed, allowing to compute higher order derivative products.
-            Defaults to ``False``.
-        inputs (Sequence[Variable] or Variable or Sequence[GradientEdge], optional):
-            Inputs w.r.t. which the gradient will be accumulated into ``.grad``. All
-            other Variables will be ignored. If not provided, the gradient is
-            accumulated into all the leaf Variables that were used to compute
-            the :attr:`variables`.
-    """
+        retain_graph: If `False`, the graph used to compute the grads will be freed.
+            Setting this to `True` retains the graph, allowing for additional backward
+            calls on the same graph, useful for example for multi-task learning where
+            you have multiple losses. However, retaining the graph is not needed in
+            nearly all cases and can be worked around in a much more efficient way.
+            Defaults to the value of `create_graph`.
+        create_graph: If `True`, graph of the derivative will be constructed, allowing
+            to compute higher order derivative products.
+        inputs (Optional[Union[Variable, Sequence[Variable], GradientEdge, Sequence[GradientEdge],]]):
+            Inputs w.r.t. which the gradient will be accumulated into
+            [`grad`][...Variable.grad]. All other Variables will be ignored. If not
+            provided, the gradient is accumulated into all the leaf Variables that were
+            used to compute the `variables` attribute.
+
+    Raises:
+        RuntimeError: If any element of `variables` does not require grad
+            and does not have a `grad_fn`, or if `inputs` is provided but is empty.
+        TypeError: If any element of `variables` or `grad_variables` is not a
+            [`Variable`][...Variable] or a sequence of [`Variable`][...Variable]s.
+    """  # noqa: E501
 
     # Serialize the arguments
     serialized_variables = _serialize_arg(variables)

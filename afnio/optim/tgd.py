@@ -50,6 +50,35 @@ with suppress_variable_notifications():
 
 
 class TGD(Optimizer):
+    """
+    Textual Gradient Descent (TGD) optimizer.
+
+    TGD is an optimization algorithm for language-model–based systems where
+    gradients are represented and propagated as *natural language feedback*
+    rather than numerical tensors. Instead of computing numerical derivatives,
+    TGD relies on a language model to generate textual critiques (gradients)
+    that are used to iteratively refine prompt-based parameters.
+
+    This implementation follows the ideas introduced in the *TextGrad* paper,
+    which proposes treating language-model feedback as a differentiable signal
+    for optimizing textual variables and prompt programs.
+
+    TGD operates over [`Variable`][afnio.Variable] objects and consumes textual
+    gradients produced by the automatic differentiation process. These gradients
+    are used to update the optimized variables, with optional momentum applied
+    to recent gradient history to stabilize and accelerate optimization.
+
+    Parameters are organized into parameter groups, similar to optimizers in
+    PyTorch. This allows different optimization settings—such as optimization
+    meta-prompts (`messages`), `constraints`, and `momentum`—to be applied
+    consistently across groups.
+
+    **References:**
+
+    - *TextGrad: Automatic Differentiation via Large Language Models*
+        [https://arxiv.org/abs/2406.07496](https://arxiv.org/abs/2406.07496)
+    """
+
     def __init__(
         self,
         params: ParamsT,
@@ -60,21 +89,17 @@ class TGD(Optimizer):
         momentum: int = 0,
         **completion_args,
     ):
-        """
-        Textual Gradient Descent (TGD) optimizer.
+        """Initialize the Textual Gradient Descent (TGD) optimizer.
 
         Args:
-            params (ParamsT): Iterable of parameters to optimize or dicts defining
+            params (iterable): Iterable of parameters to optimize or dicts defining
                 parameter groups.
-            model_client (Optional[ChatCompletionModel]): LM model client used
-                for optimization.
-            messages (MultiTurnMessages): Messages for multi-turn interactions. It
-                typically defines the optimizer system prompt and user instruction.
-                In-context examples (shots) can be added as well.
-            inputs (Optional[Dict[str, Union[str, Variable]]]): Dynamic values to fill
-                placeholders within message templates
-            constraints (Optional[List[Union[str, Variable]]]): A list of natural
-                language constraints for optimization.
+            model_client: LM model client used for optimization.
+            messages: Messages for multi-turn interactions. It typically defines
+                the optimizer system prompt and user instruction. In-context
+                examples (shots) can be added as well.
+            inputs: Dynamic values to fill placeholders within message templates
+            constraints: A list of natural language constraints for optimization.
             momentum (int, optional): Momentum window size. Tracks the last `momentum`
                 gradients, which helps accelerate updates in the right direction and
                 dampen oscillations. Defaults to 0.
@@ -122,13 +147,12 @@ class TGD(Optimizer):
         """Performs a single optimization step.
 
         Args:
-            closure (Optional[Callable]): A closure that reevaluates the model
-                and returns the loss.
+            closure: A closure that reevaluates the model and returns the loss.
 
         Returns:
-            Optional[Tuple[Variable, Variable]]: The loss if `closure` is provided,
-                otherwise None. The loss should return a numerical or textual score and
-                a textual explanation, both wrapped as `Variable` objects
+            The loss if `closure` is provided, otherwise None. The loss should \
+            return a numerical or textual score and a textual explanation, both \
+            wrapped as [`Variable`][afnio.Variable] objects
         """
         loss = closure() if closure else (None, None)
         super().step()
@@ -171,10 +195,10 @@ def tgd(
     momentum: int,
     **completion_args,
 ):
-    r"""Functional API that performs TGD (Textual Gradient Descent) algorithm
+    """Functional API that performs TGD (Textual Gradient Descent) algorithm
     computation.
 
-    See :class:`~afnio.optim.SGD` for details.
+    See [`TGD`][afnio.optim.tgd.TGD] for details.
     """
     # Set `_pending_data` for all parameters that will be optimized
     for p in params:

@@ -1,15 +1,34 @@
-# Automatic Differentiation
+---
+icon: lucide/undo-2
+---
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
-```
+# Automatic Differentiation
 
 When training AI agents and workflows, the most commonly used optimization algorithm is **back propagation**, where parameters such as prompts—or even specific sections of a prompt—are adjusted based on the gradient of the loss function with respect to the given parameter.
 
 In Afnio, a **gradient** is not just a numeric value—it is semantic feedback: a meaningful suggestion, correction, or improvement for a prompt or template. Gradients in Afnio represent how your agent’s language or logic should be updated to better achieve the desired outcome, based on feedback from evaluators, users, or other modules.
 
 To compute those gradients, Afnio has a built-in differentiation engine
-called [`afnio.autodiff`](../../generated/afnio.autodiff). It supports automatic computation of gradient for any computational graph.
+called [`afnio.autodiff`](../api/afnio/autodiff/). It supports automatic computation of gradient for any computational graph.
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
+```
+
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 
@@ -88,15 +107,15 @@ score, explanation = F.exact_match_evaluator(response, ground_truth)
 
 This code defines the following **computational graph**:
 
-![Computational Graph](../../_static/img/computational_graph.svg)
+![Computational Graph](../../assets/images/computational_graph.svg)
 
 In this agent, `system_prompt` and `user_prompt` are parameters that should be optimized. To enable gradient-based optimization, we need to compute the gradients of the loss function with respect to these variables. This is accomplished by setting the `requires_grad` property on each variable.
 
-```{note}
-You can set the value of `requires_grad` when creating a variabel, or later by using `x.requires_grad_(True)` method.
-```
+!!! note
 
-Any function applied to Variables to build the computational graph is represented by an instance of the [`Function`](../../generated/afnio.autodiff.function) class. This object defines both how to compute the function in the _forward_ pass and how to compute its gradients during _backward propagation_. The reference to the backward propagation function is stored in the `grad_fn` attribute of each Variable.
+    You can set the value of `requires_grad` when creating a variabel, or later by using `x.requires_grad_(True)` method.
+
+Any function applied to Variables to build the computational graph is represented by an instance of the [`Function`](../api/afnio/autodiff/function/) class. This object defines both how to compute the function in the _forward_ pass and how to compute its gradients during _backward propagation_. The reference to the backward propagation function is stored in the `grad_fn` attribute of each Variable.
 
 ```python
 print(f"Gradient function for user_message: {user_message.grad_fn}")
@@ -147,14 +166,14 @@ _Output:_
 [Variable(data=Here is the combined feedback we got for this specific user prompt and other variables: The user prompt instructs to answer with a single word but does not specify that the word must match the product information exactly. Strengthen the instruction by stating that the answer should be the exact term as described in the product details, including any suffixes or variants (e.g., 'USB-C')., role=feedback to user prompt, requires_grad=False)]
 ```
 
-```{note}
-We run `backward()` on `explanation` rather than `score` because the `score` is a numeric value (such as accuracy or similarity) and does not contain actionable feedback for prompt improvement. The `explanation`, however, is a structured, language-based suggestion or critique that can be interpreted by a language model to generate semantic gradients. Running `backward()` on the `explanation` ensures that the feedback is meaningful and relevant for updating prompts or logic in your agent.
-```
+!!! note
 
-```{note}
-- We can only obtain the `grad` properties for the leaf nodes of the computational graph, which have `requires_grad` property set to `True`. For all other nodes in our graph, gradients will not be available.
-- By default, you can only call `backward()` once per computational graph for performance reasons. If you need to perform multiple backward passes on the same graph (such as for multi-task training), use `retain_graph=True` in your `backward()` call.
-```
+    We run `backward()` on `explanation` rather than `score` because the `score` is a numeric value (such as accuracy or similarity) and does not contain actionable feedback for prompt improvement. The `explanation`, however, is a structured, language-based suggestion or critique that can be interpreted by a language model to generate semantic gradients. Running `backward()` on the `explanation` ensures that the feedback is meaningful and relevant for updating prompts or logic in your agent.
+
+!!! note
+
+    - We can only obtain the `grad` properties for the leaf nodes of the computational graph, which have `requires_grad` property set to `True`. For all other nodes in our graph, gradients will not be available.
+    - By default, you can only call `backward()` once per computational graph for performance reasons. If you need to perform multiple backward passes on the same graph (such as for multi-task training), use `retain_graph=True` in your `backward()` call.
 
 ---
 
@@ -299,7 +318,7 @@ False
 
 ## More on the Computational Graph
 
-Conceptually, the Afnio [`afnio.autodiff`](../../generated/afnio.autodiff) engine records all Variables, the operations performed on them, and the resulting output Variables in a directed acyclic graph (DAG) of [`Function`](../../generated/afnio.autodiff.function) objects. In this DAG, leaves are the input Variables and roots are the outputs.
+Conceptually, the Afnio [`afnio.autodiff`](../api/afnio/autodiff/) engine records all Variables, the operations performed on them, and the resulting output Variables in a directed acyclic graph (DAG) of [`Function`](../api/afnio/autodiff/function/) objects. In this DAG, leaves are the input Variables and roots are the outputs.
 
 **Forward Pass:**
 
@@ -312,6 +331,6 @@ Conceptually, the Afnio [`afnio.autodiff`](../../generated/afnio.autodiff) engin
 - Semantic gradients are computed by each `grad_fn` and accumulated in the `.grad` attribute of each Variable.
 - Feedback is propagated all the way to the leaf Variables using the chain rule, enabling meaningful updates to prompts or logic.
 
-```{note}
-Afnio’s computational graph is dynamic and rebuilt after each `.backward()` call. This flexibility allows you to use control flow statements, swap prompts, freeze parameters, or modify agent logic at every iteration, if needed. You can change the architecture, prompts, and operations in your agent at every step.
-```
+!!! note
+
+    Afnio’s computational graph is dynamic and rebuilt after each `.backward()` call. This flexibility allows you to use control flow statements, swap prompts, freeze parameters, or modify agent logic at every iteration, if needed. You can change the architecture, prompts, and operations in your agent at every step.

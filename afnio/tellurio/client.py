@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from typing import Optional
 
 import httpx
 import keyring
@@ -17,12 +18,15 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 
-def save_username(username):
-    """
-    Saves the username to a JSON configuration file.
+def save_username(username: str) -> None:
+    """Saves the username to a JSON configuration file.
+
     If the username is different from the one already stored, this function
-    updates the 'username' field and clears all other preferences.
+    updates the `'username'` field and clears all other preferences.
     Otherwise, it preserves all existing values.
+
+    Args:
+        username: The username to save.
     """
     config_path = get_config_path()
     # Load existing config if present, otherwise start with empty dict
@@ -45,11 +49,14 @@ def save_username(username):
         json.dump(config, f, indent=2)
 
 
-def load_username():
-    """
-    Loads the username from a JSON configuration file.
+def load_username() -> Optional[str]:
+    """Loads the username from a JSON configuration file.
+
     This function reads the JSON file at the specified path and retrieves the username
-    stored in it. If the file does not exist, it returns None.
+    stored in it. If the file does not exist, it returns `None`.
+
+    Returns:
+        The username if found, otherwise `None`.
     """
     config_path = get_config_path()
     if os.path.exists(config_path):
@@ -69,25 +76,24 @@ class InvalidAPIKeyError(Exception):
 
 
 class TellurioClient:
-    """
-    A client for interacting with the Tellurio backend.
+    """A client for interacting with the
+    [Tellurio Studio](https://platform.tellurio.ai/) backend.
 
     This client provides methods for authenticating with the backend, making HTTP
     requests (GET, POST, DELETE), and verifying API keys. It is designed to simplify
-    communication with the Tellurio platform.
+    communication with the [Tellurio Studio](https://platform.tellurio.ai/) platform.
     """
 
     def __init__(self, base_url: str = None, port: int = None):
-        """
-        Initializes the TellurioClient instance.
+        """Initializes the `TellurioClient` instance.
 
         Args:
-            base_url (str, optional): The base URL of the Tellurio backend. If not
+            base_url: The base URL of the Tellurio backend. If not
                 provided, it defaults to the value of the
-                ``TELLURIO_BACKEND_HTTP_BASE_URL`` environment variable
-                or "https://platform.tellurio.ai".
-            port (int, optional): The port number for the backend. If not provided,
-                it defaults to the value of the ``TELLURIO_BACKEND_HTTP_PORT``
+                `TELLURIO_BACKEND_HTTP_BASE_URL` environment variable
+                or `"https://platform.tellurio.ai"`.
+            port: The port number for the backend. If not provided,
+                it defaults to the value of the `TELLURIO_BACKEND_HTTP_PORT`
                 environment variable or 443.
         """
         self.base_url = base_url or os.getenv(
@@ -100,14 +106,13 @@ class TellurioClient:
         )  # Service name for keyring
         self.api_key = None
 
-    def login(self, api_key: str = None, relogin: bool = False):
-        """
-        Logs in the user using an API key and verifies its validity.
+    def login(self, api_key: str = None, relogin: bool = False) -> dict:
+        """Logs in the user using an API key and verifies its validity.
 
         Credential resolution order:
 
-        1. If ``api_key`` is provided, it is used.
-        2. Otherwise, if the ``TELLURIO_API_KEY`` environment variable is set,
+        1. If `api_key` is provided, it is used.
+        2. Otherwise, if the `TELLURIO_API_KEY` environment variable is set,
             it is used.
         3. Otherwise, if not relogin, attempts to load a stored API key from
             the keyring.
@@ -116,15 +121,16 @@ class TellurioClient:
         keyring), it is stored in the keyring for future use.
 
         Args:
-            api_key (str, optional): The user's API key. If not provided, the method
-                attempts to use the ``TELLURIO_API_KEY`` environment variable, then the
+            api_key: The user's API key. If not provided, the method
+                attempts to use the `TELLURIO_API_KEY` environment variable, then the
                 keyring.
-            relogin (bool): If True, forces a re-login and requires a new API key.
+            relogin: If True, forces a re-login and requires a new API key.
 
         Returns:
-            dict: A dictionary containing the user's email and username.
+            A dictionary containing the user's email and username.
 
         Raises:
+            afnio.tellurio.client.InvalidAPIKeyError: If the API key is invalid.
             ValueError: If the API key is invalid or not provided during re-login.
         """
         # Use the provided API key if passed, otherwise check env var, then keyring
@@ -178,14 +184,16 @@ class TellurioClient:
             raise InvalidAPIKeyError("Login failed due to invalid API key.")
 
     def get(self, endpoint: str) -> httpx.Response:
-        """
-        Makes a GET request to the specified endpoint.
+        """Makes a GET request to the specified endpoint.
 
         Args:
-            endpoint (str): The API endpoint (relative to the base URL).
+            endpoint: The API endpoint (relative to the base URL).
 
         Returns:
-            httpx.Response: The HTTP response object.
+            The HTTP response object.
+
+        Raises:
+            ValueError: If a network error occurs or an unexpected error happens.
         """
         url = f"{self.url}{endpoint}"
         headers = {
@@ -205,15 +213,17 @@ class TellurioClient:
             raise ValueError("An unexpected error occurred. Please try again later.")
 
     def post(self, endpoint: str, json: dict) -> httpx.Response:
-        """
-        Makes a POST request to the specified endpoint.
+        """Makes a POST request to the specified endpoint.
 
         Args:
-            endpoint (str): The API endpoint (relative to the base URL).
-            json (dict): The JSON payload to send in the request.
+            endpoint: The API endpoint (relative to the base URL).
+            json: The JSON payload to send in the request.
 
         Returns:
-            httpx.Response: The HTTP response object.
+            The HTTP response object.
+
+        Raises:
+            ValueError: If a network error occurs or an unexpected error happens.
         """
         url = f"{self.url}{endpoint}"
         headers = {
@@ -233,15 +243,17 @@ class TellurioClient:
             raise ValueError("An unexpected error occurred. Please try again later.")
 
     def patch(self, endpoint: str, json: dict) -> httpx.Response:
-        """
-        Makes a PATCH request to the specified endpoint.
+        """Makes a PATCH request to the specified endpoint.
 
         Args:
-            endpoint (str): The API endpoint (relative to the base URL).
-            json (dict): The JSON payload to send in the request.
+            endpoint: The API endpoint (relative to the base URL).
+            json: The JSON payload to send in the request.
 
         Returns:
-            httpx.Response: The HTTP response object.
+            The HTTP response object.
+
+        Raises:
+            ValueError: If a network error occurs or an unexpected error happens.
         """
         url = f"{self.url}{endpoint}"
         headers = {
@@ -261,14 +273,16 @@ class TellurioClient:
             raise ValueError("An unexpected error occurred. Please try again later.")
 
     def delete(self, endpoint: str) -> httpx.Response:
-        """
-        Makes a DELETE request to the specified endpoint.
+        """Makes a DELETE request to the specified endpoint.
 
         Args:
-            endpoint (str): The API endpoint (relative to the base URL).
+            endpoint: The API endpoint (relative to the base URL).
 
         Returns:
-            httpx.Response: The HTTP response object.
+            The HTTP response object.
+
+        Raises:
+            ValueError: If a network error occurs or an unexpected error happens.
         """
         url = f"{self.url}{endpoint}"
         headers = {
@@ -288,12 +302,11 @@ class TellurioClient:
             raise ValueError("An unexpected error occurred. Please try again later.")
 
     def _verify_api_key(self) -> dict:
-        """
-        Verifies the validity of the API key
-        by calling the /api/v0/verify-api-key/ endpoint.
+        """Verifies the validity of the API key
+        by calling the `/api/v0/verify-api-key/` endpoint.
 
         Returns:
-            dict: A dictionary containing the user's email, username and a message
+            A dictionary containing the user's email, username and a message \
             indicating if the API key is valid, None otherwise.
         """
         endpoint = "/api/v0/verify-api-key/"

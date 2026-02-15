@@ -1,10 +1,29 @@
+---
+icon: lucide/save
+---
+
 # Save, Load and Use Agent
 
-```{warning}
-Before running any code, ensure you are logged in to the Afnio backend (`afnio login`). See [Logging in to Afnio Backend](login) for details.
+Afnio agents (subclasses of `cog.Module`) expose `state_dict()` / `load_state_dict(...)` to persist trained parameters and minimal metadata; saving and restoring agent state enables reproducible evaluation, resuming training, safe deployment, and sharing of model parameters without serializing full objects.
+
+---
+
+## Login
+
+Before running any code, ensure you are logged in to the Afnio backend. See
+[Logging in to Afnio Backend](login) for other authentication options.
+
+```bash
+afnio login --relogin
 ```
 
-Afnio agents (subclasses of `cog.Module`) expose `state_dict()` / `load_state_dict(...)` to persist trained parameters and minimal metadata; saving and restoring agent state enables reproducible evaluation, resuming training, safe deployment, and sharing of model parameters without serializing full objects.
+_Output:_
+
+```output
+Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
+[afnio] API key provided and stored securely in local keyring.
+[afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
+```
 
 ---
 
@@ -79,9 +98,9 @@ SentimentAnalyzer(
 )
 ```
 
-```{note}
-Be sure to call `new_agent.eval()` method before inferencing to set the relevant layers to evaluation mode. Failing to do this might yield inconsistent inference results.
-```
+!!! note
+
+    Be sure to call `new_agent.eval()` method before inferencing to set the relevant layers to evaluation mode. Failing to do this might yield inconsistent inference results.
 
 ---
 
@@ -125,9 +144,9 @@ Notes:
 - Use `.hf` (or any extension) — Afnio uses a zipped pickle format via `afnio.save` / `afnio.load`.
 - Keep checkpoints small by saving `state_dict()` instead of the full agent object.
 
-```{note}
-The `.hf` extension is a naming convention inspired by the chemical symbol for [Hafnium (Hf)](https://en.wikipedia.org/wiki/Hafnium). "Afnio" is the Italian word for Hafnium.
-```
+!!! note
+
+    The `.hf` extension is a naming convention inspired by the chemical symbol for [Hafnium (Hf)](https://en.wikipedia.org/wiki/Hafnium). "Afnio" is the Italian word for Hafnium.
 
 ---
 

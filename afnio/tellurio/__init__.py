@@ -16,36 +16,35 @@ configure_logging()
 logger = logging.getLogger(__name__)
 
 
-def login(api_key: str = None, relogin=False):
-    """
-    Logs in the user and establishes both HTTP and WebSocket connections to the
-    Tellurio Studio backend.
+def login(api_key: str = None, relogin=False) -> dict:
+    """Logs in the user and establishes both HTTP and WebSocket connections to the
+    [Tellurio Studio](https://platform.tellurio.ai/) backend.
 
     This function authenticates the user using an API key, which can be provided
-    directly, via the ``TELLURIO_API_KEY`` environment variable, or retrieved from the
+    directly, via the `TELLURIO_API_KEY` environment variable, or retrieved from the
     local keyring. On successful authentication, it establishes a WebSocket connection
     for real-time communication and stores the API key securely for future use.
 
     Args:
-        api_key (str, optional): The user's API key. If not provided, the function will
-            attempt to use the ``TELLURIO_API_KEY`` environment variable. If that is not
+        api_key: The user's API key. If not provided, the function will
+            attempt to use the `TELLURIO_API_KEY` environment variable. If that is not
             set, it will look for a stored API key in the local keyring.
-        relogin (bool): If True, forces a re-login and requires the user to provide a
+        relogin: If `True`, forces a re-login and requires the user to provide a
             new API key (either directly or via the environment variable).
 
     Returns:
-        dict: A dictionary containing the user's email, username, and session ID for the
+        A dictionary containing the user's email, username, and session ID for the \
         WebSocket connection. Example:
 
-            {
+            `{
                 "email": "user@example.com",
                 "username": "user123",
                 "session_id": "abc123xyz"
-            }
+            }`
 
     Raises:
         ValueError: If the API key is not provided during first login or re-login.
-        InvalidAPIKeyError: If the backend rejects the API key.
+        afnio.tellurio.client.InvalidAPIKeyError: If the backend rejects the API key.
         RuntimeError: If the WebSocket connection fails.
         Exception: For any other unexpected errors during login.
 
@@ -72,23 +71,21 @@ def log(
     step: Optional[int] = None,
     client: Optional[TellurioClient] = None,
 ):
-    """
-    Log a metric to the active run.
+    """Log a metric to the active [`Run`][afnio.tellurio.run.Run].
 
     Args:
-            name (str): Name of the metric.
-            value (Any): Value of the metric. Can be any type that is JSON serializable.
-            step (int, optional): Step number. If not provided, the backend will
-                auto-compute it.
-            client (TellurioClient, optional): The client to use for the request.
+        name: Name of the metric.
+        value: Value of the metric. Can be any type that is JSON serializable.
+        step: Step number. If not provided, the backend will auto-compute it.
+        client: The client to use for the request.
     """
     run = get_active_run()
     run.log(name=name, value=value, step=step, client=client)
 
 
 def _close_singleton_ws_client():
-    """
-    Closes the singleton WebSocket client if it exists.
+    """Closes the singleton WebSocket client if it exists.
+
     This function is registered to be called at interpreter shutdown to ensure
     that the WebSocket connection is properly closed and resources are cleaned up.
     """
@@ -102,8 +99,8 @@ def _close_singleton_ws_client():
 
 
 def _shutdown():
-    """
-    Closes the singleton WebSocket client and shuts down the event loop thread.
+    """Closes the singleton WebSocket client and shuts down the event loop thread.
+
     Registered with atexit to ensure proper cleanup at interpreter shutdown.
     """
     try:

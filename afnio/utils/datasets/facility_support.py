@@ -24,11 +24,10 @@ class FacilitySupport(Dataset):
     The dataset is split into train, validation, and test sets with a 33%/33%/34%
     ratio. The split is deterministic, ensuring reproducibility across different runs.
 
-    Args:
-        split (str): The dataset split to load. Must be either "train", "val",
-          or "test".
-        root (Union[str, Path], optional): The root directory where JSON files are
-          stored. Defaults to None.
+    **References:**
+
+    - *Meta Facility Support Analyzer Dataset*
+        [https://github.com/meta-llama/prompt-ops/tree/main/use-cases/facility-support-analyzer](https://github.com/meta-llama/prompt-ops/tree/main/use-cases/facility-support-analyzer)
     """
 
     mirrors = [
@@ -42,6 +41,14 @@ class FacilitySupport(Dataset):
     _repr_indent = 4
 
     def __init__(self, split: str, root: Union[str, Path] = None) -> None:
+        """
+        Initializes the `FacilitySupport` dataset.
+
+        Args:
+            split: The dataset split to load. Must be either `"train"`, `"val"`,
+                or `"test"`.
+            root: The root directory where JSON files are stored.
+        """
         if split not in {"train", "val", "test"}:
             raise ValueError(
                 f"FacilitySupport Dataset: expected split in ['train', 'val', 'test'], "
@@ -54,7 +61,7 @@ class FacilitySupport(Dataset):
         self.split = split
         self.root = root
 
-        self.download()
+        self._download()
 
         # Load dataset from JSON
         file_path = os.path.join(self.raw_folder, self.resources[0][0])
@@ -75,10 +82,32 @@ class FacilitySupport(Dataset):
         else:  # test
             self.data = dataset[n_train + n_val :]  # noqa: E203
 
-    def __getitem__(self, index: int) -> Dict:
-        """
-        Fetches a data sample (message, (urgency, sentiment, categories))
-        for a given index.
+    def __getitem__(
+        self, index: int
+    ) -> tuple[Variable, tuple[Variable, Variable, Variable]]:
+        """Fetches a data sample `(message, (urgency, sentiment, categories))`
+        for a given `index`.
+
+        Args:
+            index: The index of the data sample to fetch.
+
+        Returns:
+            A tuple containing input `message` and a tuple of output variables \
+            `(urgency, sentiment, categories)` (see below note for more details).
+
+        Note:
+            The return value is a tuple of the form
+            `(message, (urgency, sentiment, categories))` where:
+
+            - `message` is a [`Variable`][afnio.Variable] containing the input
+                email or message text.
+            - `urgency` is a [`Variable`][afnio.Variable] containing the urgency
+                label (low, medium, high).
+            - `sentiment` is a [`Variable`][afnio.Variable] containing the
+                sentiment label (negative, neutral, positive).
+            - `categories` is a [`Variable`][afnio.Variable] containing a JSON
+                string of the relevant service request categories (e.g., cleaning,
+                IT support, maintenance).
         """
         if not (0 <= index < len(self.data)):
             raise IndexError("Index out of range.")
@@ -100,11 +129,9 @@ class FacilitySupport(Dataset):
         return message, (urgency, sentiment, categories)
 
     def __len__(self) -> int:
-        """Returns the number of samples in the dataset."""
         return len(self.data)
 
     def extra_repr(self) -> str:
-        """Returns additional information about the dataset."""
         split_map = {"train": "Train", "val": "Validation", "test": "Test"}
 
         try:
@@ -118,7 +145,6 @@ class FacilitySupport(Dataset):
         return f"Split: {split}"
 
     def __repr__(self) -> str:
-        """Returns a string representation of the dataset."""
         head = "Dataset " + self.__class__.__name__
         body = [f"Number of datapoints: {self.__len__()}"]
         if self.root is not None:
@@ -141,7 +167,7 @@ class FacilitySupport(Dataset):
             for url, _ in self.resources
         )
 
-    def download(self) -> None:
+    def _download(self) -> None:
         """Download the Facility Support data if it doesn't exist already."""
 
         if self._check_exists():

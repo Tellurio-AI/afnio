@@ -44,8 +44,7 @@ LONG_RUNNING_METHODS = {"run_function", "run_backward", "run_step", "run_optimiz
 
 
 class TellurioWebSocketClient:
-    """
-    A WebSocket client for interacting with the Tellurio backend.
+    """A WebSocket client for interacting with the Tellurio backend.
 
     This client establishes a WebSocket connection to the backend, sends requests,
     listens for responses, and handles reconnections. It supports JSON-RPC-style
@@ -58,13 +57,13 @@ class TellurioWebSocketClient:
         port: int = None,
         default_timeout: int = 30,
     ):
-        """
-        Initializes the WebSocket client.
+        """Initializes the `TellurioWebSocketClient`.
 
         Args:
-            base_url (str): The base URL of the Tellurio backend
-              (e.g., "https://platform.tellurio.ai").
-            default_timeout (int): The default timeout (in seconds)
+            base_url: The base URL of the Tellurio backend
+                (e.g., `"https://platform.tellurio.ai"`).
+            port: The port number for the backend (default: 443).
+            default_timeout: The default timeout (in seconds)
               for WebSocket requests.
         """
         self.base_url = base_url or os.getenv(
@@ -79,36 +78,35 @@ class TellurioWebSocketClient:
         self.pending = {}  # req_id → Future
         self._heartbeat_times = {}  # req_id -> last heartbeat time (monotonic)
 
-    def _build_ws_url(self, base_url, port):
-        """
-        Constructs the WebSocket URL from the base URL and port.
+    def _build_ws_url(self, base_url: str, port: int) -> str:
+        """Constructs the WebSocket URL from the base URL and port.
 
         Args:
-            base_url (str): The base URL of the Tellurio backend
-              (e.g., "wss://platform.tellurio.ai").
-            port (int): The port number for the backend.
+            base_url: The base URL of the Tellurio backend
+              (e.g., `"wss://platform.tellurio.ai"`).
+            port: The port number for the backend.
 
         Returns:
-            str: The WebSocket URL (e.g., "wss://platform.tellurio.ai/ws/v0/rpc/").
+            The WebSocket URL (e.g., `"wss://platform.tellurio.ai/ws/v0/rpc/"`).
         """
         return f"{base_url}:{port}/ws/v0/rpc/"
 
-    async def connect(self, api_key: str = None, retries: int = 3, delay: int = 5):
-        """
-        Connects to the WebSocket server with retry logic.
+    async def connect(
+        self, api_key: str = None, retries: int = 3, delay: int = 5
+    ) -> Dict[str, str]:
+        """Connects to the WebSocket server with retry logic.
 
         Attempts to establish a WebSocket connection to the backend. If the connection
         fails, it retries up to the specified number of attempts with a delay between
         each attempt.
 
         Args:
-            api_key (str): The API key for authenticating with the backend.
-            retries (int): The number of reconnection attempts (default: 3).
-            delay (int): The delay (in seconds) between reconnection attempts
-              (default: 5).
+            api_key: The API key for authenticating with the backend.
+            retries: The number of reconnection attempts.
+            delay: The delay (in seconds) between reconnection attempts.
 
         Returns:
-            str: The session ID received from the server upon successful connection.
+            The session ID received from the server upon successful connection.
 
         Raises:
             RuntimeError: If the connection fails after all retry attempts.
@@ -145,8 +143,7 @@ class TellurioWebSocketClient:
                     )
 
     async def _listener(self):
-        """
-        Continuously listens for and processes incoming WebSocket messages.
+        """Continuously listens for and processes incoming WebSocket messages.
 
         This method runs as a background task and handles all incoming messages from the
         WebSocket server according to the JSON-RPC 2.0 protocol. It supports:
@@ -281,9 +278,8 @@ class TellurioWebSocketClient:
         except Exception as e:
             logger.error(f"Unexpected error in listener: {e}")
 
-    async def rpc_heartbeat(self, params):
-        """
-        Handle the 'heartbeat' JSON-RPC notification from the server.
+    async def rpc_heartbeat(self, params: dict):
+        """Handle the `'heartbeat'` JSON-RPC notification from the server.
 
         This method is called when the server sends a heartbeat notification for a
         long-running operation. It updates the last heartbeat timestamp for the
@@ -291,42 +287,42 @@ class TellurioWebSocketClient:
         prematurely timing out while the server is still processing the request.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``id``: The request ID (str) associated with the long-running operation.
+                - `id`: The request ID (str) associated with the long-running operation.
         """
         req_id = params.get("id")
         if req_id:
             self._heartbeat_times[req_id] = time.monotonic()
             logger.debug(f"Received heartbeat for request {req_id}: {params!r}")
 
-    async def rpc_create_variable(self, params):
+    async def rpc_create_variable(self, params: dict) -> Dict[str, str]:
         """
-        Handle the 'create_variable' JSON-RPC method from the server.
+        Handle the `'create_variable'` JSON-RPC method from the server.
 
         This method creates and registers a new Variable instance in the local registry
         using the provided parameters. It is typically called when the server creates a
         deepcopy of a Variable or Parameter and needs to notify the client.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``variable_id``: The unique identifier of the Variable.
-                - ``obj_type``: The type of the variable object
+                - `variable_id`: The unique identifier of the Variable.
+                - `obj_type`: The type of the variable object
                     (e.g., "__variable__" or "__parameter__").
-                - ``data``: The initial data for the variable.
-                - ``role``: The role or description of the variable.
-                - ``requires_grad``: Whether the variable requires gradients.
-                - ``_retain_grad``: Whether to retain gradients for non-leaf variables.
-                - ``_grad``: The initial gradient(s) for the variable.
-                - ``_output_nr``: The output number for the variable in the computation
+                - `data`: The initial data for the variable.
+                - `role`: The role or description of the variable.
+                - `requires_grad`: Whether the variable requires gradients.
+                - `_retain_grad`: Whether to retain gradients for non-leaf variables.
+                - `_grad`: The initial gradient(s) for the variable.
+                - `_output_nr`: The output number for the variable in the computation
                     graph.
-                - ``_grad_fn``: The gradient function associated with the variable.
-                - ``is_leaf``: Whether the variable is a leaf node in the computation
+                - `_grad_fn`: The gradient function associated with the variable.
+                - `is_leaf`: Whether the variable is a leaf node in the computation
                     graph.
 
         Returns:
-            dict: A dictionary with a success message if the variable is created.
+            A dictionary with a success message if the variable is created.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -354,23 +350,22 @@ class TellurioWebSocketClient:
             logger.error(f"Failed to create variable: {e}")
             raise RuntimeError(f"Failed to create variable: {e}")
 
-    async def rpc_update_variable(self, params):
-        """
-        Handle the 'update_variable' JSON-RPC method from the server.
+    async def rpc_update_variable(self, params: dict) -> Dict[str, str]:
+        """Handle the `'update_variable'` JSON-RPC method from the server.
 
         This method updates a specific field of a registered Variable instance
         in response to a server notification. It uses the provided parameters
         to identify the variable and the field to update.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``variable_id``: The unique identifier of the Variable.
-                - ``field``: The field name to update.
-                - ``value``: The new value to set for the field.
+                - `variable_id`: The unique identifier of the Variable.
+                - `field`: The field name to update.
+                - `value`: The new value to set for the field.
 
         Returns:
-            dict: A dictionary with a success message if the update is successful.
+            A dictionary with a success message if the update is successful.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -397,9 +392,8 @@ class TellurioWebSocketClient:
                 f"Failed to update variable with ID {params.get('variable_id')!r}: {e}"
             )
 
-    async def rpc_append_grad(self, params):
-        """
-        Handle the 'append_grad' JSON-RPC method from the server.
+    async def rpc_append_grad(self, params: dict) -> Dict[str, str]:
+        """Handle the `'append_grad'` JSON-RPC method from the server.
 
         This method appends a new gradient variable to the local grad list of the
         specified Variable instance. It is typically called when the server notifies
@@ -407,13 +401,13 @@ class TellurioWebSocketClient:
         the backward pass.
 
         Args:
-            params (dict): A dictionary containing:
+            params: A dictionary containing:
 
-                - ``variable_id``: The unique identifier of the Variable to update.
-                - ``gradient``: The serialized gradient Variable to append.
+                - `variable_id`: The unique identifier of the Variable to update.
+                - `gradient`: The serialized gradient Variable to append.
 
         Returns:
-            dict: A dictionary with a success message if the gradient is appended.
+            A dictionary with a success message if the gradient is appended.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -442,22 +436,21 @@ class TellurioWebSocketClient:
                 f"{params.get('variable_id')!r}: {e}"
             )
 
-    async def rpc_create_node(self, params):
-        """
-        Handle the 'create_node' JSON-RPC method from the server.
+    async def rpc_create_node(self, params: dict) -> Dict[str, str]:
+        """Handle the `'create_node'` JSON-RPC method from the server.
 
         This method creates and registers a new Node instance in the local registry
         using the provided parameters. It is typically called when the server notifies
         the client that a new node has been created in the computation graph.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``node_id``: The unique identifier of the Node.
-                - ``name``: The class name or type of the Node.
+                - `node_id`: The unique identifier of the Node.
+                - `name`: The class name or type of the Node.
 
         Returns:
-            dict: A dictionary with a success message if the node is created.
+            A dictionary with a success message if the node is created.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -472,31 +465,31 @@ class TellurioWebSocketClient:
             logger.error(f"Missing key in params: {e}")
             raise KeyError(f"Missing key: {e}")
 
-    async def rpc_create_edge(self, params):
-        """
-        Handle the 'create_edge' JSON-RPC method from the server.
+    async def rpc_create_edge(self, params: dict) -> Dict[str, str]:
+        """Handle the `'create_edge'` JSON-RPC method from the server.
 
-        This method creates a GradientEdge between two nodes in the local registry,
-        appending the edge to the from_node's next_functions. It is typically called
-        when the server notifies the client that a new edge has been created in the
-        computation graph.
+        This method creates a [`GradientEdge`][afnio.GradientEdge] between two nodes
+        in the local registry, appending the edge to the `from_node`'s
+        [`next_functions`][afnio.Node.next_functions].
+        It is typically called when the server notifies the client that a new edge
+        has been created in the computation graph.
 
         Note:
-
-            The terms 'from_node' and 'to_node' should be interpreted in the context
+            The terms `from_node` and `to_node` should be interpreted in the context
             of the backward pass (backpropagation): the edge is added to the
-            from_node's next_functions and points to the to_node, following the
-            direction of gradient flow during backpropagation.
+            `from_node`'s [`next_functions`][afnio.Node.next_functions] and points to
+            the `to_node`, following the direction of gradient flow
+            during backpropagation.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``from_node_id``: The unique identifier of the source node.
-                - ``to_node_id``: The unique identifier of the destination node.
-                - ``output_nr``: The output number associated with the edge.
+                - `from_node_id`: The unique identifier of the source node.
+                - `to_node_id`: The unique identifier of the destination node.
+                - `output_nr`: The output number associated with the edge.
 
         Returns:
-            dict: A dictionary with a success message if the edge is created.
+            A dictionary with a success message if the edge is created.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -512,23 +505,22 @@ class TellurioWebSocketClient:
             logger.error(f"Missing key in params: {e}")
             raise KeyError(f"Missing key: {e}")
 
-    async def rpc_update_model(self, params):
-        """
-        Handle the 'update_model' JSON-RPC method from the server.
+    async def rpc_update_model(self, params: dict) -> Dict[str, str]:
+        """Handle the `'update_model'` JSON-RPC method from the server.
 
         This method updates a specific field of a registered LM model instance
         in response to a server notification. It uses the provided parameters
         to identify the LM model and the field to update.
 
         Args:
-            params (dict): A dictionary with keys:
+            params: A dictionary with keys:
 
-                - ``model_id``: The unique identifier of the LM model.
-                - ``field``: The field name to update.
-                - ``value``: The new value to set for the field.
+                - `model_id`: The unique identifier of the LM model.
+                - `field`: The field name to update.
+                - `value`: The new value to set for the field.
 
         Returns:
-            dict: A dictionary with a success message if the update is successful.
+            A dictionary with a success message if the update is successful.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -554,29 +546,28 @@ class TellurioWebSocketClient:
                 f"Failed to update model with ID {params.get('model_id')!r}: {e}"
             )
 
-    async def rpc_run_callable(self, params):
-        """
-        Handle the 'run_callable' JSON-RPC method from the server.
+    async def rpc_run_callable(self, params: dict) -> Dict[str, Any]:
+        """Handle the `'run_callable'` JSON-RPC method from the server.
 
         This method is invoked when the server sends a JSON-RPC request with the
-        method "run_callable". It extracts callable details from the provided
+        method `"run_callable"`. It extracts callable details from the provided
         parameters, executes the callable from the registry, and returns a response
         containing the result. The response is expected to be JSON-serializable.
 
         Args:
-            params (dict): A dictionary containing:
+            params: A dictionary containing:
 
-                - ``callable_id``: A unique identifier for the callable.
-                - ``args``: Positional arguments (as a list or tuple) for the callable.
-                - ``kwargs``: Keyword arguments for the callable.
+                - `callable_id`: A unique identifier for the callable.
+                - `args`: Positional arguments (as a list or tuple) for the callable.
+                - `kwargs`: Keyword arguments for the callable.
 
         Returns:
-            dict: A dictionary with the following structure:
+            A dictionary with the following structure:
 
-                {
+                `{
                     "message": "Ok",
                     "data": <result of executing the callable>
-                }
+                }`
 
         Raises:
             KeyError: If required keys are missing in params.
@@ -627,22 +618,24 @@ class TellurioWebSocketClient:
                 f"with ID {params.get('callable_id')!r}: {e}"
             )
 
-    async def rpc_clear_backward(self, params):
-        """
-        Handle the 'clear_backward' JSON-RPC method from the server.
+    async def rpc_clear_backward(self, params: dict) -> Dict[str, str]:
+        """Handle the `'clear_backward'` JSON-RPC method from the server.
 
-        This method clears the ``_pending_grad`` flag for the specified variables.
+        This method clears the `_pending_grad` flag for the specified variables.
         It is called after the server finalizes the backward pass for the entire
         computation graph, indicating that the gradients for its variables have been
-        computed and already shared with the client. Once it receives 'clear_backward',
-        the client can safely access the values of these gradients without worrying
-        about them being modified.
+        computed and already shared with the client. Once it receives
+        `'clear_backward'`, the client can safely access the values of these gradients
+        without worrying about them being modified.
 
         Args:
-            params (dict): A dictionary containing:
+            params: A dictionary containing:
 
-                - ``variable_ids``: A list of variable IDs for which to clear
-                    the ``_pending_grad`` flag.
+                - `variable_ids`: A list of variable IDs for which to clear
+                    the `_pending_grad` flag.
+
+        Returns:
+            A dictionary with a success message if the pending gradients are cleared.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -668,21 +661,23 @@ class TellurioWebSocketClient:
             logger.error(f"Exception during execution of backward clearing: {e}")
             raise RuntimeError(f"Exception during execution of backward clearing: {e}")
 
-    async def rpc_clear_step(self, params):
-        """
-        Handle the 'clear_step' JSON-RPC method from the server.
+    async def rpc_clear_step(self, params: dict) -> Dict[str, str]:
+        """Handle the `'clear_step'` JSON-RPC method from the server.
 
-        This method clears the ``_pending_data`` flag for the specified variables.
+        This method clears the `_pending_data` flag for the specified variables.
         It is called after the server completes an optimizer step and updates
-        the data for the relevant variables. Once 'clear_step' is received,
+        the data for the relevant variables. Once `'clear_step'` is received,
         the client can safely access the updated values of these variables,
         knowing that the data is no longer pending or being modified.
 
         Args:
-            params (dict): A dictionary containing:
+            params: A dictionary containing:
 
-                - ``variable_ids``: A list of variable IDs (str) for which to clear
-                  the ``_pending_data`` flag.
+                - `variable_ids`: A list of variable IDs (str) for which to clear
+                  the `_pending_data` flag.
+
+        Returns:
+            A dictionary with a success message if the pending data is cleared.
 
         Raises:
             KeyError: If required keys are missing from params.
@@ -708,22 +703,21 @@ class TellurioWebSocketClient:
             logger.error(f"Exception during execution of backward clearing: {e}")
             raise RuntimeError(f"Exception during execution of backward clearing: {e}")
 
-    async def call(self, method: str, params: dict, timeout=None) -> dict:
-        """
-        Sends a request over the WebSocket connection and waits for a response.
+    async def call(self, method: str, params: dict, timeout=None) -> Any:
+        """Sends a request over the WebSocket connection and waits for a response.
 
         Constructs a JSON-RPC request, sends it to the WebSocket server, and waits
         for the corresponding response. If no response is received within the timeout
-        period, a ``TimeoutError`` is raised.
+        period, a `TimeoutError` is raised.
 
         Args:
-            method (str): The name of the method to call on the backend.
-            params (dict): The parameters to pass to the method.
-            timeout (int, optional): The timeout (in seconds) for the response.
+            method: The name of the method to call on the backend.
+            params: The parameters to pass to the method.
+            timeout: The timeout (in seconds) for the response.
                 If not provided, the default timeout is used.
 
         Returns:
-            dict: The result of the method call.
+            The result of the method call.
 
         Raises:
             RuntimeError: If the WebSocket connection is not established.
@@ -793,8 +787,7 @@ class TellurioWebSocketClient:
                 self.pending.pop(req_id, None)
 
     async def close(self):
-        """
-        Closes the WebSocket connection and cleans up resources.
+        """Closes the WebSocket connection and cleans up resources.
 
         Cancels the listener task, clears pending requests, and closes the WebSocket
         connection.
@@ -831,14 +824,13 @@ class TellurioWebSocketClient:
         message: str,
         data: Optional[Dict[str, Any]] = None,
     ):
-        """
-        Send an error response to the server.
+        """Send an error response to the server.
 
         Args:
-            req_id (Optional[str]): The ID of the request that caused the error.
-            code (int): The JSON-RPC error code.
-            message (str): A description of the error.
-            data (Optional[Dict[str, Any]]): Additional data about the error.
+            req_id: The ID of the request that caused the error.
+            code: The JSON-RPC error code.
+            message: A description of the error.
+            data: Additional data about the error.
         """
         logger.warning(
             f"Sending error response. ID: {req_id}, Code: {code}, "
@@ -856,33 +848,29 @@ class TellurioWebSocketClient:
             error_response["error"]["data"] = data
         await self.connection.send(json.dumps(error_response))
 
-    async def __aenter__(self):
-        """
-        Asynchronous context manager entry.
+    async def __aenter__(self) -> "TellurioWebSocketClient":
+        """Asynchronous context manager entry.
 
         Establishes the WebSocket connection when entering the context.
         If the connection is already established, it ensures the connection is active.
 
         Returns:
-            TellurioWebSocketClient: The WebSocket client instance.
+            The WebSocket client instance.
         """
         if not self.connection or self.connection.closed:
             await self.connect()
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
-        """
-        Asynchronous context manager exit.
+        """Asynchronous context manager exit.
 
         Closes the WebSocket connection and cleans up resources
-          when exiting the context.
+        when exiting the context.
         """
         await self.close()
 
     def _cancel_pending_requests(self):
-        """
-        Cancels all pending requests and clears the pending dictionary.
-        """
+        """Cancels all pending requests and clears the pending dictionary."""
         for req_id, future in self.pending.items():
             if not future.done():
                 future.cancel()

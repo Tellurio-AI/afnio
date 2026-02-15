@@ -15,6 +15,7 @@ from afnio.cognitive import functional
 from afnio.serialization import load, save
 
 from ._utils import (
+    MultiTurnMessages,
     _validate_multi_turn_messages,
     _validate_typed_sequence,
 )
@@ -31,6 +32,7 @@ except Exception:
 
 __all__ = [
     "GradientEdge",
+    "MultiTurnMessages",
     "Node",
     "Variable",
     "_validate_multi_turn_messages",

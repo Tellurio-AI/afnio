@@ -36,7 +36,7 @@ configure_logging()
 logger = logging.getLogger(__name__)
 
 
-class MinutesPerStepColumn(ProgressColumn):
+class _MinutesPerStepColumn(ProgressColumn):
     """
     Show average minutes per step as Xm/step, styled like TimeElapsedColumn,
     only for training.
@@ -55,6 +55,42 @@ class MinutesPerStepColumn(ProgressColumn):
 
 
 class Trainer:
+    """
+    Orchestrates the end-to-end training, validation, and testing loops.
+
+    The `Trainer` coordinates the optimization of an agent by managing epochs,
+    data iteration, optimizer execution, metric aggregation, progress reporting,
+    checkpointing, and cost tracking. It provides a high-level interface for
+    running experiments while delegating model-specific logic to the agent.
+
+    Agents trained with `Trainer` are expected to follow a structured API,
+    implementing methods such as [`training_step`][.training_step],
+    [`validation_step`][.validation_step], [`test_step`][.test_step], and
+    [`configure_optimizers`][.configure_optimizers]. This design separates
+    optimization logic from training orchestration, enabling reusable and
+    composable agents.
+
+    The training loop supports both automatic and manual optimization modes,
+    optional validation and testing phases, and can be executed in script or
+    notebook environments with rich progress visualization.
+
+    **Key features include:**
+
+    - Epoch-based training with optional validation and testing phases.
+    - Automatic or manual optimization via agent-defined hooks.
+    - Metric collection, aggregation, and structured logging.
+    - Progress bars with notebook-aware rendering.
+    - Checkpointing of agent and optimizer state.
+    - Optional tracking of language model usage and total training cost.
+
+    Notes:
+        - The agent must subclass [`Module`][afnio.cognitive.modules.Module].
+        - Training logic is defined by the agent; the `Trainer` does not impose
+          assumptions on model architecture or loss structure.
+        - When running in a notebook, output is automatically refreshed to avoid
+          duplicated progress bars across cell executions.
+    """
+
     def __init__(
         self,
         *,
@@ -69,20 +105,17 @@ class Trainer:
         enable_agent_summary: Optional[bool] = True,
         default_root_dir: Optional[_PATH] = None,
     ) -> None:
-        r"""Customize every aspect of training via flags.
+        """Initialize the `Trainer` with training configuration.
 
         Args:
             max_epochs: Stop training once this number of epochs is reached. Disabled
-                by default (None). If both max_epochs and max_steps are not specified,
-                defaults to ``max_epochs = 10``.
-            enable_checkpointing: If ``True``, enable checkpointing.
-                Default: ``True``.
+                by default (`None`). If both max_epochs and max_steps are not specified,
+                defaults to `max_epochs = 10`.
+            enable_checkpointing: If `True`, enable checkpointing.
             enable_progress_bar: Whether to enable to progress bar by default.
-                Default: ``True``.
             enable_agent_summary: Whether to enable agent summarization by default.
-                Default: ``True``.
             default_root_dir: Default path for logs, checkpoints and other artifacts.
-                Default: ``os.getcwd()``.
+                Default: [`os.getcwd()`][os.getcwd].
         """
 
         # r"""Customize every aspect of training via flags.
@@ -178,7 +211,7 @@ class Trainer:
             ),
             BarColumn(table_column=Column(max_width=20)),
             TimeElapsedColumn(),
-            *([MinutesPerStepColumn()] if mode == "train" else []),
+            *([_MinutesPerStepColumn()] if mode == "train" else []),
             TextColumn("{task.fields[metrics]}", table_column=Column(justify="left")),
             refresh_per_second=5,
             transient=False,
@@ -458,21 +491,31 @@ class Trainer:
         ckpt_path: Optional[_PATH] = None,
         llm_clients: Optional[List[BaseModel]] = [],
     ) -> None:
-        r"""Runs the full optimization routine.
+        """Runs the full optimization routine.
 
         Args:
             agent: AI agent (or flow) to fit.
-            train_dataloader: An iterable or :class:`~afnio.utils.data.DataLoader`
+            train_dataloader (Optional[Union[Iterable[Any], DataLoader]]): An iterable
+                or [`DataLoader`][afnio.utils.data.DataLoader]
                 specifying training samples.
-            val_dataloader: An iterable or or :class:`~afnio.utils.data.DataLoader`
+            val_dataloader (Optional[Union[Iterable[Any], DataLoader]]): An iterable
+                or [`DataLoader`][afnio.utils.data.DataLoader]
                 specifying validation samples.
             ckpt_path: Path of the checkpoint from which training is resumed. Otherwise,
                 if there is no checkpoint file at the path, an exception is raised.
-            llm_clients: Optional list of LLM clients used during training. If provided
+            llm_clients: Optional list of LM clients used during training. If provided
                 this list is used to calculate the total cost of training (in USD).
 
         Raises:
-            TypeError: If ``agent`` is not :class:`~afnio.cognitive.modules.Module`.
+            AttributeError: If the `agent` does not implement required methods
+                (`training_step`, `configure_optimizers`, and `validation_step`
+                if `val_dataloader` is provided).
+            TypeError: If `agent` is not [`Module`][afnio.cognitive.modules.Module],
+                or if `train_dataloader` or `val_dataloader` (when provided) are not
+                iterables or [`DataLoader`][afnio.utils.data.DataLoader] instances,
+                or if `ckpt_path` (when provided) is not a string or
+                [`Path`][pathlib.Path] instance.
+            ValueError: If `train_dataloader` is not provided.
         """
         if not isinstance(agent, cog.Module):
             raise TypeError(
@@ -703,6 +746,26 @@ class Trainer:
         val_dataloader: Optional[Union[EVAL_DATALOADER, DataLoader]] = None,
         llm_clients: Optional[List[BaseModel]] = [],
     ) -> dict:
+        """Validate the agent using the provided validation dataloader.
+
+        Args:
+            agent: AI agent (or flow) to validate.
+            val_dataloader (Optional[Union[Iterable[Any], DataLoader]]): An iterable
+                or [`DataLoader`][afnio.utils.data.DataLoader]
+                specifying validation samples.
+            llm_clients: Optional list of LM clients used during validation.
+                If provided this list is used to calculate the total cost of
+                validation (in USD).
+
+        Returns:
+            A dictionary containing the validation metrics.
+
+        Raises:
+            AttributeError: If the `agent` does not implement `validation_step()`.
+            TypeError: If `val_dataloader` is not an iterable or a
+                [`DataLoader`][afnio.utils.data.DataLoader] instance.
+            ValueError: If `val_dataloader` is not provided.
+        """
         if val_dataloader is None:
             raise ValueError("val_dataloader must be provided.")
         if not isinstance(val_dataloader, (DataLoader, Iterable)):
@@ -818,6 +881,25 @@ class Trainer:
         test_dataloader: Optional[Union[EVAL_DATALOADER, DataLoader]] = None,
         llm_clients: Optional[List[BaseModel]] = [],
     ) -> dict:
+        """Test the agent using the provided test dataloader.
+
+        Args:
+            agent: AI agent (or flow) to test.
+            test_dataloader (Optional[Union[Iterable[Any], DataLoader]]): An iterable
+                or [`DataLoader`][afnio.utils.data.DataLoader]
+                specifying test samples.
+            llm_clients: Optional list of LM clients used during testing. If provided
+                this list is used to calculate the total cost of testing (in USD).
+
+        Returns:
+            A dictionary containing the test metrics.
+
+        Raises:
+            AttributeError: If the `agent` does not implement `test_step()`.
+            TypeError: If `test_dataloader` is not an iterable or a
+                [`DataLoader`][afnio.utils.data.DataLoader] instance.
+            ValueError: If `test_dataloader` is not provided.
+        """
         if test_dataloader is None:
             raise ValueError("test_dataloader must be provided.")
         if not isinstance(test_dataloader, (DataLoader, Iterable)):
@@ -932,19 +1014,25 @@ class Trainer:
         pass
 
 
-def get_batch_size(batch):
-    """
-    Returns the number of samples in a batch, supporting all DataLoader output formats:
+def get_batch_size(batch: Any) -> int:
+    """Returns the number of samples in a batch, supporting all
+    [`DataLoader`][afnio.utils.data.DataLoader] output formats:
 
-    - If batch is a dict: returns the length of the first value if it's a
-      list/tuple/Variable, else 1.
-    - If batch is a tuple or list: recursively checks the first element.
-    - If batch is a Variable: returns the length of its .data attribute if possible,
-      else 1.
-    - Otherwise: returns 1 (single sample).
+    - If batch is a `dict`: returns the length of the first value if it's a
+      `list`/`tuple`/[`Variable`][afnio.Variable], else `1`.
+    - If batch is a `tuple` or `list`: recursively checks the first element.
+    - If batch is a [`Variable`][afnio.Variable]: returns the length of its
+      [`data`][afnio.Variable.data] attribute if possible, else `1`.
+    - Otherwise: returns `1` (single sample).
+
+    Args:
+        batch: A batch returned by a [`DataLoader`][afnio.utils.data.DataLoader].
+
+    Returns:
+        The number of samples in the batch.
 
     Raises:
-        ValueError: If the batch is empty (size 0).
+        ValueError: If the batch is empty (size `0`).
     """
     if isinstance(batch, dict):
         if not batch:
