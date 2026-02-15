@@ -50,10 +50,6 @@ nav = [
       { "Runs and Experiments" = "basics/runs_and_experiments.md" },
     ] },
     { "Core Concepts" = "core_concepts.md" },
-    { "Tutorials" = [
-      { "Tune Classifier" = "tutorials/facility_support_sentiment.html" },
-      { "Align LM" = "tutorials/quickstart_tutorial.html" },
-    ] },
   ] },
   { "API Reference" = [
     { "afnio" = "api/afnio/index.md" },

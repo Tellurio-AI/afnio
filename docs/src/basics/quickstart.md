@@ -1,3 +1,7 @@
+---
+icon: lucide/rocket
+---
+
 # Quickstart
 
 If you're familiar with deep learning frameworks like PyTorch, check out the

@@ -1,3 +1,7 @@
+---
+icon: lucide/variable
+---
+
 # Variables
 
 Afnio Variables are the fundamental data structure for representing inputs, outputs,

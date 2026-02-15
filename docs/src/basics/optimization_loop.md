@@ -1,3 +1,7 @@
+---
+icon: lucide/repeat
+---
+
 # Optimization Loop
 
 !!! tip

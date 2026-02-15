@@ -1,13 +1,17 @@
+---
+icon: lucide/key-round
+---
+
 # Logging in to Afnio Backend
 
 Afnio is designed for seamless agent development: your workflow logic and forward pass
 run locally, while language models (LM) calls and optimization (backward pass) are
 securely handled by the Afnio backend, hosted on [Tellurio Studio](https://platform.tellurio.ai/).
-This enables scalable experiment tracking and advanced optimization features without 
+This enables scalable experiment tracking and advanced optimization features without
 extra setup.
 
-To use Afnio—whether for inference, evaluation, or optimization—you’ll need to log in 
-with your [Tellurio API key](https://platform.tellurio.ai/settings/api-keys). Your 
+To use Afnio—whether for inference, evaluation, or optimization—you’ll need to log in
+with your [Tellurio API key](https://platform.tellurio.ai/settings/api-keys). Your
 credentials are securely stored in your system keyring after login.
 
 For more details on experiment tracking and optimization, see [Runs and Experiments](runs_and_experiments).
@@ -28,9 +32,9 @@ Please enter your Tellurio API key and hit enter, or press ctrl+c to quit:
 [afnio] Currently logged in as 'username' to 'https://platform.tellurio.ai'. Use `afnio login --relogin` to force relogin.
 ```
 
-You will be prompted for your Tellurio API key (available on the Tellurio Studio 
+You will be prompted for your Tellurio API key (available on the Tellurio Studio
 overview page or under [API Keys](https://platform.tellurio.ai/settings/api-keys)).
-Once logged in, your credentials are securely stored in your system keyring for 
+Once logged in, your credentials are securely stored in your system keyring for
 future sessions.
 
 ## Login via Python Code
@@ -56,7 +60,7 @@ If you change your API key or want to force a new login, use `relogin=True`.
 
 ## Login via Environment Variable
 
-You can also log in by setting the `TELLURIO_API_KEY` environment variable before 
+You can also log in by setting the `TELLURIO_API_KEY` environment variable before
 starting your Python session or running CLI commands:
 
 ```bash
@@ -65,8 +69,8 @@ export TELLURIO_API_KEY="YOUR_TELLURIO_API_KEY"
 
 ## Credential Storage and Resolution
 
-- Credentials and preferences (such as your most recent username and consent to share 
-  your API key with the server) are stored in `~/.tellurio_config.json` in 
+- Credentials and preferences (such as your most recent username and consent to share
+  your API key with the server) are stored in `~/.tellurio_config.json` in
   your home directory.
 - When logging in via Python, Afnio looks for your API key in the following order:
   1. The `api_key` argument passed directly to `te.login()`

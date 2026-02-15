@@ -1,3 +1,7 @@
+---
+icon: lucide/undo-2
+---
+
 # Automatic Differentiation
 
 When training AI agents and workflows, the most commonly used optimization algorithm is **back propagation**, where parameters such as prompts—or even specific sections of a prompt—are adjusted based on the gradient of the loss function with respect to the given parameter.

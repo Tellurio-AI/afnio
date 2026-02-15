@@ -1,3 +1,7 @@
+---
+icon: lucide/dumbbell
+---
+
 # Trainer
 
 !!! tip

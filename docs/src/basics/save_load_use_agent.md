@@ -1,3 +1,7 @@
+---
+icon: lucide/save
+---
+
 # Save, Load and Use Agent
 
 Afnio agents (subclasses of `cog.Module`) expose `state_dict()` / `load_state_dict(...)` to persist trained parameters and minimal metadata; saving and restoring agent state enables reproducible evaluation, resuming training, safe deployment, and sharing of model parameters without serializing full objects.
