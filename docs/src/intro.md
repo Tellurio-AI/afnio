@@ -2,7 +2,11 @@
 icon: lucide/layers
 ---
 
-# Afnio
+<div align="center">
+  <img src="https://tellurio-public-assets.s3.us-west-1.amazonaws.com/static/images/afnio-logo-1024x1024.png" width="250">
+</div>
+
+# Intro to Afnio
 
 Afnio is a flexible and efficient framework for building and automatically optimizing
 AI agents and end-to-end workflows. It is particularly designed for complex AI systems
