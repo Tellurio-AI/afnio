@@ -1,9 +1,10 @@
 name: Deploy Docs to S3 + CloudFront
 
 on:
-  push:
-    tags:
-      - "v*.*.*" # Trigger on version tags like v1.0.0
+  workflow_run:
+    workflows: ["Publish to PyPi"]
+    types: [completed]
+
   workflow_dispatch:
     inputs:
       ref:
