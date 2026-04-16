@@ -19,13 +19,13 @@ make build  # build once → docs/site
 # or
 make serve  # live reload at http://127.0.0.1:8000
 # or
-make serve-inject-html  # live reload at http://127.0.0.1:8000 with Notebooks conversion
+make serve-all  # live reload at http://127.0.0.1:8000 with Notebooks conversion
 ```
 
 Open `site/index.html` in your browser (or use the `livehtml` URL).
 
 > [!IMPORTANT]
-> Use `make serve-inject-html` rather than `make serve` to be able to convert Jupyter
+> Use `make serve-all` rather than `make serve` to be able to convert Jupyter
 > Notebooks into HTML. [Zensical does not yet support `mkdocs-jupyter` plugin](https://github.com/zensical/zensical/issues/52).
 
 ---
@@ -74,7 +74,7 @@ Install Python **3.12** on your machine.
 > You do **not** need extra tools like direnv/pyenv.
 > The `Makefile` handles the docs venv.
 
-Additionally, the live notebook re-inject watcher used by `make serve-inject-html`
+Additionally, the live notebook re-inject watcher used by `make serve-all`
 requires `inotifywait` (provided by the `inotify-tools` package) on Linux.
 Install it with:
 
@@ -137,7 +137,7 @@ make pip-freeze > requirements-docs.txt
 
 ## Speed tips
 
-- Use `make serve` or `make serve-inject-html` while writing docs; it rebuilds on save
+- Use `make serve` or `make serve-all` while writing docs; it rebuilds on save
   and refreshes the browser.
 
 ---
@@ -146,6 +146,6 @@ make pip-freeze > requirements-docs.txt
 
 - **“python3.12 not found”** → Install Python 3.12 (see prerequisites) and rerun.
 - **Live reload ASGI crash** → Ensure you’re using the docs venv via `make serve`
-  or `make serve-inject-html` from `docs/`.
+  or `make serve-all` from `docs/`.
 - **Weird dependency issues** → `make nuke && make build` to fully reset
   the docs environment.

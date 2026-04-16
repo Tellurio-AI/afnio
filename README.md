@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://tellurio-public-assets.s3.us-west-1.amazonaws.com/static/images/afnio-logo-1024x1024.png" width="250">
+  <img src="https://tellurio-public-assets.s3.us-west-1.amazonaws.com/static/images/afnio-logo-1024x1024.svg" width="250">
 </div>
 
 # Afnio: Making AI System Optimization Easy for Everyone
