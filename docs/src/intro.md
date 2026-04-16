@@ -3,7 +3,8 @@ icon: lucide/layers
 ---
 
 <div align="center">
-  <img src="https://tellurio-public-assets.s3.us-west-1.amazonaws.com/static/images/afnio-logo-1024x1024.png" width="250">
+  <img src="../overrides/assets/images/afnio-logo-light.svg#only-light" width="250">
+  <img src="../overrides/assets/images/afnio-logo-dark.svg#only-dark" width="250">
 </div>
 
 # Intro to Afnio

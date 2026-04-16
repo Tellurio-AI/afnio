@@ -24,7 +24,10 @@ dev_addr = "localhost:8000"
 # ----------------------------------------------------------------------
 # Extra assets
 # ----------------------------------------------------------------------
-extra_css = ["overrides/stylesheets/code_select.css"]
+extra_css = [
+  "overrides/stylesheets/brand.css",
+  "overrides/stylesheets/code_select.css",
+]
 extra_javascript = ["overrides/javascripts/copy-doctest.js"]
 
 # ----------------------------------------------------------------------
@@ -69,8 +72,7 @@ nav = [
 [project.theme]
 custom_dir = "src/overrides"
 language = "en"
-logo = "overrides/assets/images/afnio-logo-1024x1024.png"
-favicon = "overrides/assets/images/afnio-icon-1024x1024.png"
+favicon = "overrides/assets/images/afnio-icon-dark.svg"
 features = [
   "content.code.copy",
   "navigation.tracking",
@@ -84,6 +86,8 @@ features = [
 # Palette toggle for automatic mode
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
@@ -91,6 +95,8 @@ toggle.name = "Switch to light mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
@@ -98,6 +104,8 @@ toggle.name = "Switch to dark mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
