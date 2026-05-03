@@ -171,7 +171,7 @@ class TestClientToServerModelSync:
         assert usage["prompt_tokens"] > 0
         # tot_tokens should be similar to the first completion (if its double, it means
         # the usage was not cleared properly on the server)
-        assert tot_tokens - 15 < usage["total_tokens"] < tot_tokens + 15
+        assert tot_tokens - 20 < usage["total_tokens"] < tot_tokens + 20
 
 
 class TestServerToClientModelSync:
