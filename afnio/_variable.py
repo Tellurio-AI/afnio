@@ -1,4 +1,3 @@
-import enum
 import inspect
 import logging
 import threading
@@ -78,7 +77,7 @@ class Variable:
     # NOTE: Using forward references for `Variable` and `Node` in type hints below to
     #       avoid runtime circular imports
 
-    _data: Optional[Union[str, int, float, enum.Enum, List[Any]]]
+    _data: Optional[Union[str, int, float, List[Any]]]
     role: str
     """
     A specific description of the role of the variable in the agent. For example, it
@@ -146,7 +145,7 @@ class Variable:
 
     def __init__(
         self,
-        data: Optional[Union[str, int, float, enum.Enum, List[Any]]] = "",
+        data: Optional[Union[str, int, float, List[Any]]] = "",
         role: str = "",
         requires_grad: bool = False,
     ):
@@ -227,7 +226,7 @@ class Variable:
     def __str__(self):
 
         # Helper function to truncate a string if it's longer than 40 characters.
-        # Falls back to `str(s)` for None / Enum / nested lists so the helper
+        # Falls back to `str(s)` for None and nested lists so the helper
         # doesn't crash when the loosened `Variable.data` carries those.
         def truncate_str(s):
             if isinstance(s, (int, float)):
@@ -373,22 +372,22 @@ class Variable:
         return self
 
     @property
-    def data(self) -> Optional[Union[str, int, float, enum.Enum, List[Any]]]:
+    def data(self) -> Optional[Union[str, int, float, List[Any]]]:
         """
         The raw data of the Variable.
 
         Can be either:
 
-        - a scalar: `str`, `int`, `float`, `bool`, an `enum.Enum` member, or
-          `None` (the missing-sample sentinel), or
+        - a scalar: `str`, `int`, `float`, `bool`, or `None` (the
+          missing-sample sentinel), or
         - a (possibly nested) `list` of scalars.
 
         List values must be homogeneous: either all strings or all numbers
         (ints/floats), with `None` allowed anywhere as a missing-sample
-        sentinel and `Enum` members forming their own kind. If a numeric list
-        mixes ints and floats the values are promoted to float. Heterogeneous
-        lists mixing strings and numbers are rejected. `tuple` is **not**
-        accepted — use `list` (`list(...)` to convert).
+        sentinel. If a numeric list mixes ints and floats the values are
+        promoted to float. Heterogeneous lists mixing strings and numbers
+        are rejected. `tuple` is **not** accepted — use `list` (`list(...)`
+        to convert).
 
         Returns:
             The underlying data value (a scalar or a list of scalars).
@@ -408,7 +407,7 @@ class Variable:
 
         Conventions:
 
-        - Scalar `data` (`str`, `int`, `float`, `bool`, `Enum`, `None`) → `()`.
+        - Scalar `data` (`str`, `int`, `float`, `bool`, `None`) → `()`.
         - `list` `data` of homogeneous nested shape → full shape
           `(d_0, d_1, …, d_n)`.
         - `list` `data` with elements of differing length / nested shape →
@@ -928,12 +927,11 @@ def is_scalar_variable(obj: object) -> bool:
     scalar value* — specifically `str`, `int`, or `float` (`bool` qualifies
     via `int`-subclass).
 
-    Note that `None` and `enum.Enum` members both have shape `()` (rank 0)
-    but are NOT considered scalar by this predicate: `None` is the
-    missing-sample sentinel and `Enum` members are categorical labels,
-    neither of which is safe to plug into the textual / numeric op paths
-    that gate on this function. For the broader "is this Variable rank 0?"
-    question, check `var.shape == ()` directly.
+    `None` has shape `()` (rank 0) but is NOT considered scalar by this
+    predicate: it's the missing-sample sentinel and isn't safe to plug into
+    the textual / numeric op paths that gate on this function. For the
+    broader "is this Variable rank 0?" question, check `var.shape == ()`
+    directly.
 
     Args:
         obj: The object to check.
@@ -991,36 +989,32 @@ def _called_directly_from_iadd() -> bool:
 
 
 def _validate_and_normalize_data(
-    data: Optional[Union[str, int, float, enum.Enum, List[Any]]],
-) -> Optional[Union[str, int, float, enum.Enum, List[Any]]]:
+    data: Optional[Union[str, int, float, List[Any]]],
+) -> Optional[Union[str, int, float, List[Any]]]:
     """
     Validates [`data`][Variable.data] and normalizes flat numeric mixes to `float`.
 
     Accepted shapes:
 
-    - `None`: missing-sample sentinel (used by the parsed-handle batching
-      layer when a sample is missing or rank-reduced from a None entry).
-    - A scalar: `str`, `int`, `float`, `bool`, or an `enum.Enum` member.
-    - A `list` whose elements are leaves (str / int / float / bool / Enum /
-      None) or nested lists of leaves.
+    - `None`: missing-sample sentinel.
+    - A scalar: `str`, `int`, `float`, or `bool` (`bool` qualifies via
+      `int`-subclass).
+    - A `list` whose elements are leaves (str / int / float / bool / None)
+      or nested lists of leaves.
 
-    Across all leaves in the (possibly nested) structure, non-`None` values must
-    be uniformly all strings, all numbers, or all Enum members; mixing strings
-    with numbers is rejected. `None` is allowed anywhere inside a list as a
+    Across all leaves in the (possibly nested) structure, non-`None` values
+    must be uniformly all strings or all numbers; mixing strings with
+    numbers is rejected. `None` is allowed anywhere inside a list as a
     missing-sample sentinel.
 
     `tuple` is **not** accepted (neither at the top level nor nested): use
-    `list` for the canonical container shape. Any other type (`dict`, custom
-    objects, …) is also rejected.
+    `list` for the canonical container shape. Any other type (`dict`,
+    `enum.Enum` members, custom objects, …) is also rejected.
     """
 
     # Top-level None is a valid missing-sample sentinel.
     if data is None:
         return None
-
-    # Enum members are accepted as scalar leaves at the top level too.
-    if isinstance(data, enum.Enum):
-        return data
 
     if isinstance(data, tuple):
         raise TypeError(
@@ -1039,17 +1033,15 @@ def _validate_and_normalize_data(
         leaves: List[Any] = []
         _collect_leaves(data, leaves)
 
-        # Classify non-None leaves. Enum is checked first so StrEnum / IntEnum
-        # members count as their own kind rather than as their underlying type.
+        # Classify non-None leaves: each is either string-shaped or
+        # number-shaped (`bool` is an `int` subclass and counts as number).
         kinds = set()
         for leaf in leaves:
             if leaf is None:
                 continue
-            if isinstance(leaf, enum.Enum):
-                kinds.add("enum")
-            elif isinstance(leaf, str):
+            if isinstance(leaf, str):
                 kinds.add("string")
-            elif isinstance(leaf, (int, float)):  # bool is an int subclass
+            elif isinstance(leaf, (int, float)):
                 kinds.add("number")
 
         if len(kinds) > 1:
@@ -1111,7 +1103,7 @@ def _collect_leaves(seq: List[Any], out: List[Any]) -> None:
             )
         if isinstance(v, list):
             _collect_leaves(v, out)
-        elif v is None or isinstance(v, (str, int, float, enum.Enum)):
+        elif v is None or isinstance(v, (str, int, float)):
             out.append(v)
         else:
             raise TypeError(
