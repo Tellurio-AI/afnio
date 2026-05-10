@@ -67,14 +67,14 @@ jobs:
         run: |
           make clean build
 
-      # Update /stable/ to this version
-      - name: Sync stable docs to S3
+      # Update /latest/ to this version
+      - name: Sync latest docs to S3
         run: |
-          aws s3 sync docs/site/ s3://afnio-docs-prod/stable/ --delete
+          aws s3 sync docs/site/ s3://afnio-docs-prod/latest/ --delete
 
-      # Invalidate CloudFront cache for /stable/
+      # Invalidate CloudFront cache for /docs/
       - name: Invalidate CloudFront (release)
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id E271K4J0E2P6O7 \
-            --paths "/stable/*"
+            --distribution-id E2FG013NQJ3XZH \
+            --paths "/docs/*"

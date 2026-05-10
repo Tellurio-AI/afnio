@@ -6,7 +6,7 @@
 
 <div align="center">
 <p align="center">
-  <a href="https://docs.afnio.ai/stable/">Docs</a> •
+  <a href="https://afnio.ai/docs/">Docs</a> •
   <a href="#quickstart">Quickstart</a> •
   <a href="#key-concepts">Key Concepts</a> •
   <a href="#contributing-guidelines">Contributing Guidelines</a> •

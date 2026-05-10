@@ -1,7 +1,3 @@
----
-icon: lucide/package-open
----
-
 # Install Afnio
 
 ## Prerequisites
