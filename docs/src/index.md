@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="../overrides/assets/images/afnio-logo-light.svg#only-light" width="250">
-  <img src="../overrides/assets/images/afnio-logo-dark.svg#only-dark" width="250">
+  <img src="overrides/assets/images/afnio-logo-light.svg#only-light" width="250">
+  <img src="overrides/assets/images/afnio-logo-dark.svg#only-dark" width="250">
 </div>
 
 # Afnio Docs
