@@ -1,7 +1,3 @@
----
-icon: lucide/folder
----
-
 # Projects (Tellurio Studio)
 
 On [Tellurio Studio](https://platform.tellurio.ai/) the top-level unit is an

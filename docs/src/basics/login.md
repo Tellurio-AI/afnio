@@ -1,7 +1,3 @@
----
-icon: lucide/key-round
----
-
 # Logging in to Afnio Backend
 
 Afnio is designed for seamless agent development: your workflow logic and forward pass

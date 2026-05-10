@@ -86,6 +86,41 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   SIDEBAR NAVIGATION HIERARCHY
+   Make section labels (e.g. "Getting Started", "Learn the Basics") read as
+   headings rather than bolded links, and dim leaves for contrast.
+───────────────────────────────────────────────────────────────────────────── */
+
+/* Section label — extra top margin to separate groups; otherwise inherits
+   the default color/weight. Covers both the plain-label form and the
+   index-link form that navigation.indexes produces. */
+.md-nav__item--section > label.md-nav__link,
+.md-nav__item--section > .md-nav__container > a.md-nav__link {
+  margin-top: 0.2rem;
+}
+
+/* First section in a tab doesn't need the extra airspace above. */
+.md-nav__item--section:first-of-type > label.md-nav__link,
+.md-nav__item--section:first-of-type > .md-nav__container > a.md-nav__link {
+  margin-top: 0;
+}
+
+/* Dim the leaf links so the section label stands out by contrast.
+   Scoped to non-section items only — otherwise it would also match the
+   level-2 section labels nested under an active tab. */
+.md-nav__item--section
+  .md-nav__item:not(.md-nav__item--section)
+  > .md-nav__link:not(.md-nav__link--active) {
+  color: var(--md-default-fg-color--light);
+}
+
+/* Right TOC ("On this page"): mute all items, only the active one stays
+   brand-colored — matches the left nav's leaf treatment. */
+.md-nav--secondary .md-nav__link:not(.md-nav__link--active) {
+  color: var(--md-default-fg-color--light);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    TELLURIO globals.css → Zensical variable mapping reference
 
    --md-primary-fg-color             ← --color-brand

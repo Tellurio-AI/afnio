@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence, Tuple, Union
 
 from afnio.logging_config import configure_logging
 from afnio.tellurio._client_manager import get_default_clients
@@ -31,13 +31,41 @@ configure_logging()
 logger = logging.getLogger(__name__)
 
 
+class _Jagged:
+    """Sentinel type for a jagged dimension in a [`Variable`][afnio._variable.Variable]'s
+    [`shape`][afnio._variable.Variable.shape]. Modeled after PyTorch nested-tensor
+    symbolic dims (e.g. `torch.Size([3, j1, 128])`).
+
+    A single canonical instance is exported as
+    [`JAGGED`][afnio._variable.JAGGED]; compare with `dim is JAGGED`.
+    """  # noqa: E501
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "j"
+
+
+JAGGED = _Jagged()
+"""Singleton marker for a jagged dimension in a Variable's shape.
+
+Inserted in place of an integer in a shape tuple when a list axis has
+elements of differing length / nested shape. Example:
+
+    >>> Variable(data=[[1, 2], [3]]).shape
+    (2, j)
+    >>> Variable(data=[[1, 2], [3]]).shape[1] is JAGGED
+    True
+"""
+
+
 class Variable:
     """
     A class to represent generic data, such as textual inputs, outputs, or numeric data.
 
     Attributes:
-        data: The raw data, which can be a scalar string or number, or a sequence of
-            such scalars.
+        data: The raw data, which can be a scalar string or number, or a
+            (possibly nested) list of such scalars.
         role: A specific description of the role of the variable in the agent that
             provides context to the optimizer.
         requires_grad: Whether to track operations for automatic differentiation and
@@ -49,7 +77,7 @@ class Variable:
     # NOTE: Using forward references for `Variable` and `Node` in type hints below to
     #       avoid runtime circular imports
 
-    _data: Optional[Union[str, int, float, List[Union[str, int, float]]]]
+    _data: Optional[Union[str, int, float, List[Any]]]
     role: str
     """
     A specific description of the role of the variable in the agent. For example, it
@@ -117,7 +145,7 @@ class Variable:
 
     def __init__(
         self,
-        data: Optional[Union[str, int, float, List[Union[str, int, float]]]] = "",
+        data: Optional[Union[str, int, float, List[Any]]] = "",
         role: str = "",
         requires_grad: bool = False,
     ):
@@ -126,7 +154,7 @@ class Variable:
 
         Args:
             data: The raw data for the variable, which can be a scalar string or number,
-                or a sequence of such scalars.
+                or a (possibly nested) list of such scalars.
             role: A specific description of the role of the variable in the agent that
                 provides context to the [`Optimizer`][...optim.optimizer.Optimizer].
             requires_grad: Whether to track operations for automatic differentiation
@@ -197,13 +225,17 @@ class Variable:
     # TODO: pretty print data lists
     def __str__(self):
 
-        # Helper function to truncate a string if it's longer than 40 characters
+        # Helper function to truncate a string if it's longer than 40 characters.
+        # Falls back to `str(s)` for None and nested lists so the helper
+        # doesn't crash when the loosened `Variable.data` carries those.
         def truncate_str(s):
             if isinstance(s, (int, float)):
                 return str(s)
-            if len(s) > 40:
-                return f"{s[:20]}...{s[-20:]}"
-            return s
+            if isinstance(s, str):
+                if len(s) > 40:
+                    return f"{s[:20]}...{s[-20:]}"
+                return s
+            return str(s)
 
         # Helper function to show the first and last three elements if it is long
         def format_list(data_list):
@@ -340,19 +372,22 @@ class Variable:
         return self
 
     @property
-    def data(self) -> Optional[Union[str, int, float, List[Union[str, int, float]]]]:
+    def data(self) -> Optional[Union[str, int, float, List[Any]]]:
         """
         The raw data of the Variable.
 
         Can be either:
 
-        - a scalar: `str`, `int` or `float`, or
-        - a sequence: a `list` or `tuple` of scalars.
+        - a scalar: `str`, `int`, `float`, `bool`, or `None` (the
+          missing-sample sentinel), or
+        - a (possibly nested) `list` of scalars.
 
-        Sequence values must be homogeneous: either all strings or all numbers
-        (ints/floats). Tuples are converted to lists; if a numeric sequence mixes
-        ints and floats the values are promoted to float. Heterogeneous sequences
-        mixing strings and numbers are rejected.
+        List values must be homogeneous: either all strings or all numbers
+        (ints/floats), with `None` allowed anywhere as a missing-sample
+        sentinel. If a numeric list mixes ints and floats the values are
+        promoted to float. Heterogeneous lists mixing strings and numbers
+        are rejected. `tuple` is **not** accepted — use `list` (`list(...)`
+        to convert).
 
         Returns:
             The underlying data value (a scalar or a list of scalars).
@@ -365,6 +400,32 @@ class Variable:
     @data.setter
     def data(self, value):
         self._data = _validate_and_normalize_data(value)
+
+    @property
+    def shape(self) -> Tuple[Union[int, _Jagged], ...]:
+        """Shape of [`data`][..data] as a tuple, NumPy / PyTorch style.
+
+        Conventions:
+
+        - Scalar `data` (`str`, `int`, `float`, `bool`, `None`) → `()`.
+        - `list` `data` of homogeneous nested shape → full shape
+          `(d_0, d_1, …, d_n)`.
+        - `list` `data` with elements of differing length / nested shape →
+          the outer dim is concrete and any jagged inner dim is replaced by
+          [`JAGGED`][afnio._variable.JAGGED] (prints as `j`), modeled after
+          PyTorch nested-tensor symbolic dims.
+
+        Examples:
+            >>> Variable(data="abc").shape
+            ()
+            >>> Variable(data=[1, 2, 3]).shape
+            (3,)
+            >>> Variable(data=[[1, 2], [3, 4]]).shape
+            (2, 2)
+            >>> Variable(data=[[1, 2], [3]]).shape
+            (2, j)
+        """
+        return _compute_shape(self._data)
 
     @property
     def output_nr(self) -> int:
@@ -551,6 +612,12 @@ class Variable:
         """
         Copies the data from the source Variable into this Variable.
 
+        Compatibility is checked via [`shape`][..shape]: source and target
+        must have equal shapes (a scalar copies onto a scalar, a length-3
+        list onto a length-3 list, a `(2, 2)` nested list onto another
+        `(2, 2)`, etc.). Inner-jagged shapes (`(2, j)`) compare equal
+        element-wise; per-row jagged structure is not deeply checked.
+
         Args:
             src: The source Variable to copy from.
 
@@ -559,31 +626,23 @@ class Variable:
 
         Raises:
             TypeError: If the source is not a Variable.
-            ValueError: If the source data type does not match the target data type.
+            ValueError: If the source and target shapes don't match.
         """
         if not is_variable(src):
             raise TypeError(
                 f"Expected `src` to be a Variable, but got {type(src).__name__}."
             )
 
-        is_scalar_self = is_scalar_variable(self)
-        is_scalar_src = is_scalar_variable(src)
-
-        if is_scalar_self and is_scalar_src:
-            self.data = src.data
-        elif not is_scalar_self and not is_scalar_src:
-            if len(self.data) != len(src.data):
-                raise ValueError(
-                    f"Cannot copy list `data` fields of different lengths: "
-                    f"{len(self.data)} vs {len(src.data)}."
-                )
-            self.data = src.data.copy()
-        else:
+        if self.shape != src.shape:
             raise ValueError(
-                f"Cannot copy data from {type(src.data).__name__} "
-                f"to {type(self.data).__name__}."
+                f"Cannot copy data: shape mismatch "
+                f"({self.shape} vs {src.shape})."
             )
 
+        # `Variable.data` is either a (possibly nested) list or an immutable
+        # scalar; deepcopy lists to avoid sharing inner structure between the
+        # two Variables, copy scalars by reference (immutable, safe).
+        self.data = deepcopy(src.data) if isinstance(src.data, list) else src.data
         self.role = src.role
         self.requires_grad = src.requires_grad
         return self
@@ -593,19 +652,30 @@ class Variable:
         Checks if the Variable's [`data`][..data] contains floating-point values.
 
         Returns:
-            `True` if the data is a floating-point type (either scalar or all elements in a list/tuple are floating-point).
-        """  # noqa: E501
+            `True` if the data is a `float` scalar, or a (possibly nested) list
+            whose non-`None` leaves are all `float`. Empty lists, all-`None`
+            lists, and lists containing any non-`float` leaf return `False`.
+            `None` leaves are treated as missing-sample sentinels and skipped
+            for the type check (so `[1.0, None, 2.0]` returns `True`).
+        """
         if isinstance(self.data, float):
             return True
 
-        if isinstance(self.data, (list, tuple)) and self.data:
-            return all(isinstance(d, float) for d in self.data)
+        if isinstance(self.data, list):
+            leaves: List[Any] = []
+            _collect_leaves(self.data, leaves)
+            non_none = [v for v in leaves if v is not None]
+            return bool(non_none) and all(isinstance(d, float) for d in non_none)
 
         return False
 
-    def to(self, dtype: Optional[type] = None) -> "Variable":
+    def to(self, dtype=None) -> "Variable":
         """
         Cast the [`data`][..data] of the Variable to the specified dtype.
+
+        Recurses into nested lists; `None` leaves are preserved as-is (the
+        missing-sample sentinel is type-agnostic). For scalar `data`, casts
+        the value directly.
 
         Args:
             dtype: The target type to cast the data (e.g., `float`, `int`, `str`).
@@ -613,16 +683,18 @@ class Variable:
         Returns:
             A new Variable with [`data`][..data] cast to the target `dtype`.
         """
-        if dtype is not None:
-            if not is_scalar_variable(self):
-                # Cast each element in the list to the target dtype
-                new_data = [dtype(d) for d in self.data]
-            else:
-                # Cast scalar data to the target dtype
-                new_data = dtype(self.data)
+        if dtype is None:
+            # No cast: deepcopy lists so the returned Variable owns its own
+            # data, matching `copy_`'s independence contract. Scalars are
+            # immutable, so a reference is safe.
+            new_data = deepcopy(self.data) if isinstance(self.data, list) else self.data
+        elif self.data is None:
+            # Missing-sample sentinel — type-agnostic, propagated as-is.
+            new_data = None
+        elif isinstance(self.data, list):
+            new_data = _cast_recursively(self.data, dtype)
         else:
-            # No dtype casting
-            new_data = self.data
+            new_data = dtype(self.data)
 
         # Return a new Variable with the same role and requires_grad, but updated data
         return Variable(data=new_data, role=self.role, requires_grad=self.requires_grad)
@@ -851,14 +923,22 @@ def is_variable(obj: object) -> bool:
 
 def is_scalar_variable(obj: object) -> bool:
     """
-    Check if an object is a Variable and its [`data`][..data] is a scalar
-    (of type `str`, `int`, or `float`).
+    Check if an object is a Variable whose [`data`][..data] is a *usable
+    scalar value* — specifically `str`, `int`, or `float` (`bool` qualifies
+    via `int`-subclass).
+
+    `None` has shape `()` (rank 0) but is NOT considered scalar by this
+    predicate: it's the missing-sample sentinel and isn't safe to plug into
+    the textual / numeric op paths that gate on this function. For the
+    broader "is this Variable rank 0?" question, check `var.shape == ()`
+    directly.
 
     Args:
         obj: The object to check.
 
     Returns:
-        `True` if the object is a scalar [`Variable`][Variable], `False` otherwise.
+        `True` if the object is a Variable with `data` of type `str`, `int`,
+        or `float`, `False` otherwise.
     """
     if not is_variable(obj):
         return False
@@ -909,43 +989,155 @@ def _called_directly_from_iadd() -> bool:
 
 
 def _validate_and_normalize_data(
-    data: Optional[Union[str, int, float, List[Union[str, int, float]]]],
-) -> Optional[Union[str, int, float, List[Union[str, int, float]]]]:
+    data: Optional[Union[str, int, float, List[Any]]],
+) -> Optional[Union[str, int, float, List[Any]]]:
     """
-    Validates that [`data`][Variable.data] is either a single value (`str`, `int`, or
-    `float`) or a sequence (`list` or `tuple`) of such values. If [`data`][Variable.data]
-    is a sequence, it checks for homogeneity (all strings or all numbers) and normalizes
-    mixed numeric types to `floats`. If [`data`][Variable.data] is a tuple, it converts
-    it to a list. The function returns the validated and normalized data, or `None` if
-    the input is `None`.
-    """  # noqa: E501
+    Validates [`data`][Variable.data] and normalizes flat numeric mixes to `float`.
 
-    if not isinstance(data, (str, int, float, list, tuple)):
+    Accepted shapes:
+
+    - `None`: missing-sample sentinel.
+    - A scalar: `str`, `int`, `float`, or `bool` (`bool` qualifies via
+      `int`-subclass).
+    - A `list` whose elements are leaves (str / int / float / bool / None)
+      or nested lists of leaves.
+
+    Across all leaves in the (possibly nested) structure, non-`None` values
+    must be uniformly all strings or all numbers; mixing strings with
+    numbers is rejected. `None` is allowed anywhere inside a list as a
+    missing-sample sentinel.
+
+    `tuple` is **not** accepted (neither at the top level nor nested): use
+    `list` for the canonical container shape. Any other type (`dict`,
+    `enum.Enum` members, custom objects, …) is also rejected.
+    """
+
+    # Top-level None is a valid missing-sample sentinel.
+    if data is None:
+        return None
+
+    if isinstance(data, tuple):
         raise TypeError(
-            "`data` must be a single value (str, int, float) or a list/tuple of "
+            "`data` must be a `list`, not a `tuple`. Convert with `list(...)`."
+        )
+
+    if not isinstance(data, (str, int, float, list)):
+        raise TypeError(
+            "`data` must be a single value (str, int, float) or a list of "
             "such values."
         )
 
-    if isinstance(data, (list, tuple)):
-        # Check if the list/tuple is homogeneous (all strings or all numbers)
-        all_strings = all(isinstance(d, str) for d in data)
-        all_numbers = all(isinstance(d, (int, float)) for d in data)
+    if isinstance(data, list):
+        # Walk recursively, validating leaf types and gathering leaves so the
+        # homogeneity check can reason about the whole nested structure.
+        leaves: List[Any] = []
+        _collect_leaves(data, leaves)
 
-        if not (all_strings or all_numbers):
+        # Classify non-None leaves: each is either string-shaped or
+        # number-shaped (`bool` is an `int` subclass and counts as number).
+        kinds = set()
+        for leaf in leaves:
+            if leaf is None:
+                continue
+            if isinstance(leaf, str):
+                kinds.add("string")
+            elif isinstance(leaf, (int, float)):
+                kinds.add("number")
+
+        if len(kinds) > 1:
             raise TypeError(
-                f"When `data` is a {type(data).__name__}, it must be either "
-                f"all strings or all numbers (int, float)."
+                "When `data` is a list, it must be either "
+                "all strings or all numbers (int, float)."
             )
 
-        if all_numbers:
-            # Check for mixed int and float types
-            contains_int = any(isinstance(d, int) for d in data)
-            contains_float = any(isinstance(d, float) for d in data)
-
+        # Promote mixed int/float to all-float for type uniformity. Applied
+        # across the whole (possibly nested) structure: `[[1, 2.0]]` becomes
+        # `[[1.0, 2.0]]`, same logic as the flat case. `bool` is an `int`
+        # subclass and is treated as `int` here, matching the prior behavior.
+        if kinds == {"number"}:
+            contains_int = any(isinstance(leaf, int) for leaf in leaves)
+            contains_float = any(isinstance(leaf, float) for leaf in leaves)
             if contains_int and contains_float:
-                data = [float(d) for d in data]
-
-        if isinstance(data, tuple):
-            data = list(data)
+                data = _promote_ints_to_floats(data)
 
     return data
+
+def _promote_ints_to_floats(seq: List[Any]) -> List[Any]:
+    """Return a new list with every `int` leaf replaced by `float`, recursing
+    into nested lists. `None` leaves are preserved."""
+    out: List[Any] = []
+    for v in seq:
+        if isinstance(v, list):
+            out.append(_promote_ints_to_floats(v))
+        elif isinstance(v, int) and not isinstance(v, float):
+            out.append(float(v))
+        else:
+            out.append(v)
+    return out
+
+def _cast_recursively(seq: List[Any], dtype: Callable) -> List[Any]:
+    """Return a new list with `dtype(leaf)` applied to every non-`None` leaf,
+    recursing into nested lists. `None` leaves are preserved as-is (the
+    missing-sample sentinel is type-agnostic)."""
+    out: List[Any] = []
+    for v in seq:
+        if isinstance(v, list):
+            out.append(_cast_recursively(v, dtype))
+        elif v is None:
+            out.append(None)
+        else:
+            out.append(dtype(v))
+    return out
+
+
+def _collect_leaves(seq: List[Any], out: List[Any]) -> None:
+    """Recursively walk `seq`, appending leaf values to `out`.
+
+    Raises `TypeError` when a leaf has an unsupported type, including nested
+    `tuple`s (use `list` everywhere).
+    """
+    for v in seq:
+        if isinstance(v, tuple):
+            raise TypeError(
+                "`data` must be a `list`, not a `tuple`. Convert with `list(...)`."
+            )
+        if isinstance(v, list):
+            _collect_leaves(v, out)
+        elif v is None or isinstance(v, (str, int, float)):
+            out.append(v)
+        else:
+            raise TypeError(
+                "`data` must be a single value (str, int, float) or a list of "
+                "such values."
+            )
+
+
+def _compute_shape(data: Any) -> Tuple[Union[int, _Jagged], ...]:
+    """Compute the shape of a `Variable`'s ``data``.
+
+    Returns a tuple where:
+
+    - Concrete dimensions are `int`.
+    - Jagged dimensions (where inner elements have differing length / nested
+      shape) are represented by the [`JAGGED`][afnio._variable.JAGGED]
+      sentinel. Once a level is jagged, every deeper level is also reported
+      as `JAGGED` (we don't try to per-row-describe the inside of a jagged
+      axis).
+
+    Scalar `data` (anything that isn't a `list`) returns `()`. Tuples are
+    not accepted by `_validate_and_normalize_data` and therefore never reach
+    this helper through normal channels.
+    """
+    if not isinstance(data, list):
+        return ()
+    if not data:
+        return (0,)
+    inner_shapes = [_compute_shape(d) for d in data]
+    first = inner_shapes[0]
+    if all(s == first for s in inner_shapes):
+        # Every element has the same nested shape -> rectangular.
+        return (len(data),) + first
+    # Jagged at this level: outer dim is concrete, every inner dim becomes
+    # JAGGED up to the deepest observed nesting level.
+    max_depth = max(len(s) for s in inner_shapes)
+    return (len(data),) + (JAGGED,) * max_depth

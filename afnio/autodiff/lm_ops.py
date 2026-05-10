@@ -60,7 +60,6 @@ class ChatCompletion(Function):
         ... )
         >>> print(response.data)
         'Ciao'
-        'Hola'
         >>> feedback = Variable("Use only capital letters.", role="feedback")
         >>> response.backward(feedback)
         >>> system.grad[0].data

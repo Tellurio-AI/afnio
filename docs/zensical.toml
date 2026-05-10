@@ -3,7 +3,7 @@
 # Project metadata
 # ----------------------------------------------------------------------
 site_name = "Afnio"
-site_url = "https://docs.afnio.ai"
+site_url = "https://afnio.ai/docs"
 site_description = "Afnio Documentation: Agentic flows in Python with automatic prompt optimization. Build, tune, and orchestrate LLM-based systems with a single SDK."
 site_author = "Tellurio Inc."
 copyright = "&copy; Copyright 2026, Tellurio Inc. and Afnio contributors. Licensed under the GNU Affero General Public License v3 (AGPLv3). "
@@ -35,9 +35,12 @@ extra_javascript = ["overrides/javascripts/copy-doctest.js"]
 # ----------------------------------------------------------------------
 nav = [
   { "Developer Guide" = [
-    { "Intro to Afnio" = "intro.md" },
-    { "Install" = "install.md" },
-    { "QuickStart" = "quickstart_tutorial.html" },
+    { "Afnio Docs" = "index.md" },
+    { "Getting Started" = [
+      { "Overview" = "getting_started/index.md" },
+      { "Install" = "getting_started/install.md" },
+      { "QuickStart" = "getting_started/quickstart_tutorial.html" },
+    ] },
     { "Learn the Basics" = [
       { "Overview" = "basics/index.md" },
       { "Quickstart" = "basics/quickstart.md" },
@@ -81,6 +84,7 @@ features = [
   "navigation.top",
   "search.highlight",
   "navigation.footer",
+  "navigation.sections",
 ]
 
 # Palette toggle for automatic mode
