@@ -114,6 +114,12 @@
   color: var(--md-default-fg-color--light);
 }
 
+/* Right TOC ("On this page"): mute all items, only the active one stays
+   brand-colored — matches the left nav's leaf treatment. */
+.md-nav--secondary .md-nav__link:not(.md-nav__link--active) {
+  color: var(--md-default-fg-color--light);
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    TELLURIO globals.css → Zensical variable mapping reference
 
