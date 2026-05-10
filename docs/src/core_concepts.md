@@ -1,7 +1,3 @@
----
-icon: lucide/cpu
----
-
 # Core Concepts
 
 Afnio is a flexible and powerful library for building, training, and optimizing LM‑driven

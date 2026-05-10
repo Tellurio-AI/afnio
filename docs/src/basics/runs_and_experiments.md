@@ -1,7 +1,3 @@
----
-icon: lucide/flask-conical
----
-
 # Runs and Experiments
 
 Afnio promotes an explicitly experimental approach to building AI agent

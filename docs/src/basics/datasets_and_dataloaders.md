@@ -1,7 +1,3 @@
----
-icon: lucide/database
----
-
 # Datasets and DataLoaders
 
 Code for processing data samples can quickly become complex and difficult to maintain.
