@@ -1,0 +1,184 @@
+{# Override Zensical's header. Replicates afnio.ai landing page's Header.tsx
+structure, with the addition of the docs-specific search trigger. Large screen:
+Tellurio | / | Afnio + wordmark · Docs · Pricing · search · theme toggle ·
+GitHub Small screen: Tellurio | / | Afnio + wordmark · search · chevron-toggle
+(chevron opens a dropdown with Docs · Pricing · GitHub) #} {% set class =
+"md-header afnio-header" %} {% if "navigation.tabs.sticky" not in features and
+"navigation.tabs" not in features %} {% set class = class ~ " md-header--shadow"
+%} {% endif %}
+<header class="{{ class }}" data-md-component="header">
+  <nav
+    class="md-header__inner afnio-header__inner"
+    aria-label="{{ lang.t('header') }}"
+  >
+    {# Brand block: Tellurio icon / slash / Afnio icon + wordmark #}
+    <div class="afnio-header__brand">
+      <a
+        class="afnio-header__brand-link"
+        href="https://tellurio.ai"
+        target="_blank"
+        rel="noreferrer noopener"
+        aria-label="Tellurio"
+      >
+        <img
+          src="{{ 'overrides/assets/images/tellurio-icon.svg' | url }}"
+          alt="Tellurio"
+          width="28"
+          height="28"
+          class="afnio-header__brand-icon afnio-header__brand-icon--tellurio"
+        />
+      </a>
+      <svg
+        aria-hidden="true"
+        width="28"
+        height="28"
+        viewBox="0 0 32 32"
+        class="afnio-header__brand-slash"
+      >
+        <path
+          d="M22 5L9 28"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <a
+        class="afnio-header__brand-link afnio-header__brand-link--product"
+        href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}"
+        aria-label="Afnio home"
+      >
+        <img
+          src="{{ 'overrides/assets/images/afnio-icon.svg' | url }}"
+          alt="Afnio"
+          width="28"
+          height="28"
+          class="afnio-header__brand-icon afnio-header__brand-icon--afnio"
+        />
+        <span class="afnio-header__wordmark">Afnio</span>
+      </a>
+    </div>
+
+    {# Desktop nav links — visible at sm+ #}
+    <ul class="afnio-header__links">
+      <li>
+        <a class="afnio-header__link" href="{{ '' | url }}">Docs</a>
+      </li>
+      <li>
+        <a class="afnio-header__link" href="https://afnio.ai/pricing"
+          >Pricing</a
+        >
+      </li>
+    </ul>
+
+    {# Right-side actions #}
+    <div class="afnio-header__actions">
+      {# Search trigger + overlay — kept for docs (commented out on landing) #}
+      {% if "search" in config.plugins %} {% set search =
+      config.plugins["search"] | attr("config") %} {% if search.enabled %}
+      <label
+        class="md-header__button md-icon afnio-header__icon-btn"
+        for="__search"
+        title="{{ lang.t('search.title') }}"
+      >
+        {% set icon = config.theme.icon.search or "material/magnify" %} {%
+        include ".icons/" ~ icon ~ ".svg" %}
+      </label>
+      {% include "partials/search.html" %} {% endif %} {% endif %} {# Theme
+      palette pill — single button that toggles between light and dark. JS in
+      theme-toggle.js clicks the hidden palette radio on each tap. The whole
+      pill is one clickable target. #} {% if config.theme.palette and not
+      config.theme.palette is mapping %}
+      <button
+        class="afnio-header__theme-toggle afnio-header__theme-toggle--main"
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle theme"
+      >
+        <span
+          class="afnio-header__theme-icon afnio-header__theme-icon--light"
+          aria-hidden="true"
+        >
+          {% include ".icons/lucide/sun.svg" %}
+        </span>
+        <span
+          class="afnio-header__theme-icon afnio-header__theme-icon--dark"
+          aria-hidden="true"
+        >
+          {% include ".icons/lucide/moon.svg" %}
+        </span>
+      </button>
+      <div class="afnio-header__palette-host">
+        {% include "partials/palette.html" %}
+      </div>
+      {% include "partials/javascripts/palette.html" %} {% endif %} {# GitHub
+      icon — desktop only, hidden on mobile (it's in the dropdown) #} {% if
+      config.repo_url %}
+      <a
+        class="afnio-header__icon-btn afnio-header__github"
+        href="{{ config.repo_url }}"
+        target="_blank"
+        rel="noreferrer noopener"
+        aria-label="GitHub"
+      >
+        <svg role="img" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+          />
+        </svg>
+      </a>
+      {% endif %} {# Mobile chevron toggle — same structure as landing's Header.tsx:
+      a <button> that controls a separate panel via aria-expanded. Avoids the
+      browser quirks that come with <summary>'s list-item display + marker. #}
+      <button class="afnio-header__icon-btn afnio-header__mobile-toggle"
+              type="button"
+              aria-label="Toggle Menu"
+              aria-expanded="false"
+              aria-controls="afnio-header-mobile-menu"
+              data-mobile-menu-toggle>
+        {% include ".icons/lucide/chevron-down.svg" %}
+      </button>
+    </div>
+  </nav>
+
+  {# Mobile dropdown panel — same structure as landing's collapsible-panel:
+     an outer panel for positioning + a content wrapper that switches from
+     column (<sm) to row+justify-end (sm+), containing two groups:
+       1. Nav links (Docs/Pricing) — hidden at sm+
+       2. Actions (GitHub + separator + Toggle) — always visible #}
+  <div id="afnio-header-mobile-menu" class="afnio-header__dropdown" data-mobile-menu-panel hidden>
+    <div class="afnio-header__dropdown-content">
+      <ul class="afnio-header__dropdown-links">
+        <li>
+          <a class="afnio-header__dropdown-link" href="https://afnio.ai/docs/">
+            {% include ".icons/lucide/book-open.svg" %}
+            Docs
+          </a>
+        </li>
+        <li>
+          <a class="afnio-header__dropdown-link" href="https://afnio.ai/pricing">
+            {% include ".icons/lucide/tag.svg" %}
+            Pricing
+          </a>
+        </li>
+      </ul>
+      <div class="afnio-header__dropdown-actions">
+        {% if config.repo_url %}
+          <a class="afnio-header__icon-btn afnio-header__github" href="{{ config.repo_url }}" target="_blank" rel="noreferrer noopener" aria-label="GitHub">
+            <svg role="img" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          </a>
+        {% endif %}
+        <div class="afnio-header__dropdown-spacer" role="separator"></div>
+        {% if config.theme.palette and not config.theme.palette is mapping %}
+          <button class="afnio-header__theme-toggle afnio-header__theme-toggle--dropdown" type="button" data-theme-toggle aria-label="Toggle theme">
+            <span class="afnio-header__theme-icon afnio-header__theme-icon--light" aria-hidden="true">
+              {% include ".icons/lucide/sun.svg" %}
+            </span>
+            <span class="afnio-header__theme-icon afnio-header__theme-icon--dark" aria-hidden="true">
+              {% include ".icons/lucide/moon.svg" %}
+            </span>
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>

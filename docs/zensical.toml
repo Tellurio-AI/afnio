@@ -6,7 +6,7 @@ site_name = "Afnio"
 site_url = "https://afnio.ai/docs"
 site_description = "Afnio Documentation: Agentic flows in Python with automatic prompt optimization. Build, tune, and orchestrate LLM-based systems with a single SDK."
 site_author = "Tellurio Inc."
-copyright = "&copy; Copyright 2026, Tellurio Inc. and Afnio contributors. Licensed under the GNU Affero General Public License v3 (AGPLv3). "
+copyright = "&copy; 2026 Tellurio Inc."
 
 # ----------------------------------------------------------------------
 # Repository
@@ -28,7 +28,13 @@ extra_css = [
   "overrides/stylesheets/brand.css",
   "overrides/stylesheets/code_select.css",
 ]
-extra_javascript = ["overrides/javascripts/copy-doctest.js"]
+extra_javascript = [
+  "overrides/javascripts/copy-doctest.js",
+  "overrides/javascripts/switcher-dismiss.js",
+  "overrides/javascripts/theme-toggle.js",
+  "overrides/javascripts/header-menu.js",
+  "overrides/javascripts/menu-toggle.js",
+]
 
 # ----------------------------------------------------------------------
 # Navigation
@@ -55,7 +61,9 @@ nav = [
       { "Projects (Tellurio Studio)" = "basics/projects_tellurio_studio.md" },
       { "Runs and Experiments" = "basics/runs_and_experiments.md" },
     ] },
-    { "Core Concepts" = "core_concepts.md" },
+    { "Core Concepts" = [
+      { "Core Concepts" = "core_concepts/index.md" },
+    ] },
   ] },
   { "API Reference" = [
     { "afnio" = "api/afnio/index.md" },
@@ -86,6 +94,11 @@ features = [
   "navigation.footer",
   "navigation.sections",
 ]
+
+# Font — match afnio.ai landing page (loaded from Google Fonts).
+[project.theme.font]
+text = "Geist"
+code = "Geist Mono"
 
 # Palette toggle for automatic mode
 [[project.theme.palette]]
