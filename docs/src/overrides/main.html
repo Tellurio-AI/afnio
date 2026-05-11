@@ -1,5 +1,21 @@
 {% extends "base.html" %}
 
+{# Override Zensical's default fonts block to include weight 600 (semibold).
+   Zensical's built-in URL only requests 300/400/500/700, which makes any
+   element with font-weight: 600 fall back to 700 in Geist. #}
+{% block fonts %}
+  {% if config.theme.font != false %}
+    {% set text = config.theme.font.text | d("Roboto", true) %}
+    {% set code = config.theme.font.code | d("Roboto Mono", true) %}
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{
+        text | replace(' ', '+') + ':ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=' +
+        code | replace(' ', '+') + ':ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700'
+      }}&display=fallback">
+    <style>:root{--md-text-font:"{{ text }}";--md-code-font:"{{ code }}"}</style>
+  {% endif %}
+{% endblock %}
+
 {% block htmltitle %}
   {% if page.meta and page.meta.title %}
     <title>{{ page.meta.title }} | {{ config.site_name }}</title>

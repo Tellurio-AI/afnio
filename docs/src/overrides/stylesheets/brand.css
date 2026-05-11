@@ -121,6 +121,253 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   FOOTER NAVIGATION (prev/next) — Next.js style
+   Equal-width halves spanning the content area, with a divider above.
+───────────────────────────────────────────────────────────────────────────── */
+
+.afnio-footer-nav.md-footer__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  max-width: 87.5rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  border-top: 1px solid hsla(0, 0%, 50%, 0.15);
+}
+
+.afnio-footer-nav .md-footer__link {
+  background: transparent;
+  flex: initial;
+  width: 100%;
+  padding: 0.75rem 0;
+}
+
+.afnio-footer-nav .md-footer__link--prev {
+  grid-column: 1;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.afnio-footer-nav .md-footer__link--next {
+  grid-column: 2;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.afnio-footer-nav .md-footer__direction {
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+
+/* .afnio-footer-nav__placeholder keeps the grid 50/50 when only prev or only
+   next exists; no styles needed beyond occupying the grid cell. */
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   FOOTER META — Tellurio brand block + link columns
+   Mirrors afnio.ai landing page Footer.tsx
+───────────────────────────────────────────────────────────────────────────── */
+
+/* NOTE: Material for MkDocs sets `html { font-size: 125% }` (1rem = 20px).
+   Tailwind on the landing page uses 1rem = 16px. To match the landing footer
+   pixel-for-pixel, all sizes here are in px instead of rem. */
+
+.afnio-footer-meta {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-top: 1px solid hsla(0, 0%, 50%, 0.15);
+  padding: 0;
+}
+
+/* Match landing-page color tokens within the footer (dark mode only).
+   --color-te-foreground = #ebebeb (full text)
+   --color-te-muted-foreground = rgba(179,179,179,0.8) (links, tagline, icons)
+   Light mode keeps Material's defaults (near-black text, ~54% black muted),
+   which match the landing's light-mode colors closely enough. */
+[data-md-color-scheme="slate"] .afnio-footer-meta,
+[data-md-color-scheme="slate"] .afnio-footer-nav {
+  --md-default-fg-color: #ebebeb;
+  --md-default-fg-color--light: rgba(179, 179, 179, 0.8);
+}
+
+/* Reset link decoration only. Colors are set per-element below so that
+   muted links keep their muted shade. */
+.afnio-footer-meta a,
+.afnio-footer-meta a:visited {
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+/* Same reset for the prev/next nav links. */
+.afnio-footer-nav .md-footer__link,
+.afnio-footer-nav .md-footer__link:hover {
+  text-decoration: none;
+}
+
+/* Outer wrapper — mirrors landing's `mx-auto max-w-350 px-6 py-12 md:py-16`. */
+.afnio-footer__container {
+  max-width: 1400px;       /* max-w-350 */
+  margin: 0 auto;
+  padding: 48px 24px;      /* py-12 px-6 (mobile) */
+}
+
+@media screen and (min-width: 48em) {
+  .afnio-footer__container {
+    padding-top: 64px;     /* md:py-16 */
+    padding-bottom: 64px;
+  }
+}
+
+.afnio-footer {
+  display: grid;
+  grid-template-columns: 2fr 1px 1fr 1px 1fr 1px 1fr;
+  gap: 32px;               /* gap-8 */
+  align-items: stretch;
+}
+
+.afnio-footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;               /* gap-6 */
+}
+
+.afnio-footer__brand-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;                /* gap-1.5 */
+}
+
+.afnio-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;               /* gap-2.5 */
+  color: var(--md-default-fg-color);
+  text-decoration: none;
+}
+
+.afnio-footer__logo-img {
+  width: 28px;             /* size-7 */
+  height: 28px;
+}
+
+[data-md-color-scheme="slate"] .afnio-footer__logo-img {
+  filter: invert(1);
+}
+
+.afnio-footer__brand-name {
+  font-weight: 600;
+  font-size: 18px;         /* text-lg */
+  line-height: 1;          /* tight line-box so the glyph centers with the 28px logo */
+  /* Geist via Google Fonts has slightly different ascender metrics than via
+     next/font on the landing page; nudge up 0.5px so the optical baseline aligns
+     with the icon's center, matching the landing render. */
+  transform: translateY(-0.5px);
+}
+
+.afnio-footer__tagline {
+  font-size: 14px;         /* text-sm */
+  line-height: 20px;       /* text-sm line-height */
+  color: var(--md-default-fg-color--light);
+  margin: 0;
+}
+
+.afnio-footer__social {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;               /* gap-3 */
+}
+
+.afnio-footer__social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;             /* size-5 */
+  height: 20px;
+  color: var(--md-default-fg-color--light);
+  transition: color 0.15s ease;
+}
+
+.afnio-footer__social a:hover {
+  color: var(--md-default-fg-color);
+}
+
+.afnio-footer__social svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.afnio-footer__divider {
+  background-color: rgba(102, 102, 102, 0.2);  /* --color-te-border = #6663 */
+  width: 1px;
+  align-self: stretch;
+}
+
+.afnio-footer__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;               /* gap-3 */
+}
+
+.afnio-footer__heading {
+  font-size: 14px;         /* text-sm */
+  line-height: 20px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--md-default-fg-color);
+}
+
+.afnio-footer__link {
+  font-size: 14px;         /* text-sm */
+  line-height: 20px;
+  color: var(--md-default-fg-color--light);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.afnio-footer__link:hover {
+  color: var(--md-default-fg-color);
+}
+
+.afnio-footer__copyright {
+  margin-top: 48px;        /* mt-12 */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;               /* gap-4 */
+  /* Compensate for Geist's text-xs descender area making the line-box render
+     ~0.5px taller than landing's; without this the copyright sits visibly lower. */
+  transform: translateY(-0.5px);
+}
+
+.afnio-footer-meta .afnio-footer__copyright p {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;         /* text-xs */
+  line-height: 16px;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Mobile layout — single column, hide vertical dividers.
+   Tailwind md: = 48em / 768px. Below that, collapse to one column. */
+@media screen and (max-width: 47.9375em) {
+  .afnio-footer {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .afnio-footer__divider {
+    display: none;
+  }
+  .afnio-footer-nav.md-footer__inner {
+    grid-template-columns: 1fr;
+  }
+  .afnio-footer-nav .md-footer__link--prev,
+  .afnio-footer-nav .md-footer__link--next {
+    grid-column: 1;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    TELLURIO globals.css → Zensical variable mapping reference
 
    --md-primary-fg-color             ← --color-brand
