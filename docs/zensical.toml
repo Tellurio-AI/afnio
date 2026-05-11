@@ -28,7 +28,10 @@ extra_css = [
   "overrides/stylesheets/brand.css",
   "overrides/stylesheets/code_select.css",
 ]
-extra_javascript = ["overrides/javascripts/copy-doctest.js"]
+extra_javascript = [
+  "overrides/javascripts/copy-doctest.js",
+  "overrides/javascripts/switcher-dismiss.js",
+]
 
 # ----------------------------------------------------------------------
 # Navigation

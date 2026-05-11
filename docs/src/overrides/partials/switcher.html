@@ -1,0 +1,48 @@
+{# Card-style dropdown switcher. Lives OUTSIDE the sidebar's scroll container so
+it stays static while the nav below scrolls. Renders as a single card showing
+the currently active top-level section (e.g. "Developer Guide"). Clicking opens
+a dropdown listing all options. #} {% macro first_leaf_url(node) -%} {%- if
+node.url -%}{{ node.url }} {%- elif node.children -%}{{
+first_leaf_url(node.children | first) }} {%- endif -%} {%- endmacro %} {% macro
+card_content(item_title) %}
+<span class="afnio-nav-switcher__icon" aria-hidden="true">
+  {% if item_title == "Developer Guide" %}{% include
+  ".icons/lucide/book-open.svg" %} {% elif item_title == "API Reference" %}{%
+  include ".icons/lucide/braces.svg" %} {% endif %}
+</span>
+<span class="afnio-nav-switcher__text">
+  <span class="afnio-nav-switcher__title">{{ item_title }}</span>
+  <span class="afnio-nav-switcher__subtitle">
+    {%- if item_title == "Developer Guide" -%}Build agents with Afnio {%- elif
+    item_title == "API Reference" -%}Modules, classes &amp; functions {%- endif
+    -%}
+  </span>
+</span>
+{% endmacro %} {# Determine the active top-level item; fall back to the first
+one. #} {% set active_items = nav.items | selectattr('active') | list %} {% set
+active_item = (active_items | first) if active_items else (nav.items | first) %}
+
+<details class="afnio-nav-switcher">
+  <summary class="afnio-nav-switcher__current">
+    {{ card_content(active_item.title) }}
+    <span class="afnio-nav-switcher__chevron" aria-hidden="true">
+      {% include ".icons/lucide/chevrons-up-down.svg" %}
+    </span>
+  </summary>
+  <div class="afnio-nav-switcher__menu" role="menu">
+    {% for nav_item in nav.items %} {% set href = first_leaf_url(nav_item) |
+    trim %}
+    <a
+      href="{{ href | url }}"
+      role="menuitem"
+      class="afnio-nav-switcher__option{% if nav_item.active %} afnio-nav-switcher__option--active{% endif %}"
+    >
+      {{ card_content(nav_item.title) }} {% if nav_item.active %}
+      <span class="afnio-nav-switcher__check" aria-hidden="true">
+        {% include ".icons/lucide/check.svg" %}
+      </span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</details>
