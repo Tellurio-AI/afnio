@@ -361,10 +361,19 @@
 @media screen and (max-width: 47.9375em) {
   .afnio-footer {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 32px;             /* gap-8 — matches landing's mobile gap */
   }
   .afnio-footer__divider {
     display: none;
+  }
+  /* Flatten the brand block so brand-top and social become direct grid items.
+     Lets us reorder social to the bottom on mobile, matching landing's layout. */
+  .afnio-footer__brand {
+    display: contents;
+  }
+  .afnio-footer__social {
+    order: 1;              /* push social icons after all link sections */
+    margin-top: 0;         /* `margin-top: auto` is meaningless once flattened */
   }
   .afnio-footer-nav.md-footer__inner {
     grid-template-columns: 1fr;
