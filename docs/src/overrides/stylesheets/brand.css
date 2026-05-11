@@ -316,48 +316,6 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   FOOTER NAVIGATION (prev/next) — Next.js style
-   Equal-width halves spanning the content area, with a divider above.
-───────────────────────────────────────────────────────────────────────────── */
-
-.afnio-footer-nav.md-footer__inner {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-  max-width: 87.5rem;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem;
-  border-top: 1px solid hsla(0, 0%, 50%, 0.15);
-}
-
-.afnio-footer-nav .md-footer__link {
-  background: transparent;
-  flex: initial;
-  width: 100%;
-  padding: 0.75rem 0;
-}
-
-.afnio-footer-nav .md-footer__link--prev {
-  grid-column: 1;
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.afnio-footer-nav .md-footer__link--next {
-  grid-column: 2;
-  justify-content: flex-end;
-  text-align: right;
-}
-
-.afnio-footer-nav .md-footer__direction {
-  opacity: 0.7;
-  font-size: 0.75rem;
-}
-
-/* .afnio-footer-nav__placeholder keeps the grid 50/50 when only prev or only
-   next exists; no styles needed beyond occupying the grid cell. */
-
-/* ─────────────────────────────────────────────────────────────────────────────
    FOOTER META — Tellurio brand block + link columns
    Mirrors afnio.ai landing page Footer.tsx
 ───────────────────────────────────────────────────────────────────────────── */
@@ -369,7 +327,6 @@
 .afnio-footer-meta {
   background-color: var(--md-default-bg-color);
   color: var(--md-default-fg-color);
-  border-top: 1px solid hsla(0, 0%, 50%, 0.15);
   padding: 0;
 }
 
@@ -378,8 +335,7 @@
    --color-te-muted-foreground = rgba(179,179,179,0.8) (links, tagline, icons)
    Light mode keeps Material's defaults (near-black text, ~54% black muted),
    which match the landing's light-mode colors closely enough. */
-[data-md-color-scheme="slate"] .afnio-footer-meta,
-[data-md-color-scheme="slate"] .afnio-footer-nav {
+[data-md-color-scheme="slate"] .afnio-footer-meta {
   --md-default-fg-color: #ebebeb;
   --md-default-fg-color--light: rgba(179, 179, 179, 0.8);
 }
@@ -390,12 +346,6 @@
 .afnio-footer-meta a:visited {
   text-decoration: none;
   border-bottom: 0;
-}
-
-/* Same reset for the prev/next nav links. */
-.afnio-footer-nav .md-footer__link,
-.afnio-footer-nav .md-footer__link:hover {
-  text-decoration: none;
 }
 
 /* Outer wrapper — mirrors landing's `mx-auto max-w-350 px-6 py-12 md:py-16`. */
@@ -561,13 +511,6 @@
   .afnio-footer__social {
     order: 1;              /* push social icons after all link sections */
     margin-top: 0;         /* `margin-top: auto` is meaningless once flattened */
-  }
-  .afnio-footer-nav.md-footer__inner {
-    grid-template-columns: 1fr;
-  }
-  .afnio-footer-nav .md-footer__link--prev,
-  .afnio-footer-nav .md-footer__link--next {
-    grid-column: 1;
   }
 }
 
