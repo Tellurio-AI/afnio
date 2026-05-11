@@ -61,7 +61,9 @@ nav = [
       { "Projects (Tellurio Studio)" = "basics/projects_tellurio_studio.md" },
       { "Runs and Experiments" = "basics/runs_and_experiments.md" },
     ] },
-    { "Core Concepts" = "core_concepts.md" },
+    { "Core Concepts" = [
+      { "Core Concepts" = "core_concepts/index.md" },
+    ] },
   ] },
   { "API Reference" = [
     { "afnio" = "api/afnio/index.md" },
