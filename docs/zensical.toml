@@ -31,6 +31,9 @@ extra_css = [
 extra_javascript = [
   "overrides/javascripts/copy-doctest.js",
   "overrides/javascripts/switcher-dismiss.js",
+  "overrides/javascripts/theme-toggle.js",
+  "overrides/javascripts/header-menu.js",
+  "overrides/javascripts/menu-toggle.js",
 ]
 
 # ----------------------------------------------------------------------

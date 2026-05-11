@@ -1,58 +1,89 @@
-{% extends "base.html" %}
-
-{# Override Zensical's default fonts block to include weight 600 (semibold).
-   Zensical's built-in URL only requests 300/400/500/700, which makes any
-   element with font-weight: 600 fall back to 700 in Geist. #}
-{% block fonts %}
-  {% if config.theme.font != false %}
-    {% set text = config.theme.font.text | d("Roboto", true) %}
-    {% set code = config.theme.font.code | d("Roboto Mono", true) %}
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{
+{% extends "base.html" %} {# Override Zensical's default fonts block to include
+weight 600 (semibold). Zensical's built-in URL only requests 300/400/500/700,
+which makes any element with font-weight: 600 fall back to 700 in Geist. #} {%
+block fonts %} {% if config.theme.font != false %} {% set text =
+config.theme.font.text | d("Roboto", true) %} {% set code =
+config.theme.font.code | d("Roboto Mono", true) %}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family={{
         text | replace(' ', '+') + ':ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=' +
         code | replace(' ', '+') + ':ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700'
-      }}&display=fallback">
-    <style>:root{--md-text-font:"{{ text }}";--md-code-font:"{{ code }}"}</style>
-  {% endif %}
-{% endblock %}
+      }}&display=fallback"
+/>
+<style>
+  :root {
+    --md-text-font: "{{ text }}";
+    --md-code-font: "{{ code }}";
+  }
+</style>
+{% endif %} {% endblock %} {% block htmltitle %} {% if page.meta and
+page.meta.title %}
+<title>{{ page.meta.title }} | {{ config.site_name }}</title>
+{% elif page.title and not page.is_homepage %}
+<title>{{ page.title | striptags }} | {{ config.site_name }}</title>
+{% else %}
+<title>{{ config.site_name }}</title>
+{% endif %} {% endblock %}
 
-{% block htmltitle %}
-  {% if page.meta and page.meta.title %}
-    <title>{{ page.meta.title }} | {{ config.site_name }}</title>
-  {% elif page.title and not page.is_homepage %}
-    <title>{{ page.title | striptags }} | {{ config.site_name }}</title>
-  {% else %}
-    <title>{{ config.site_name }}</title>
-  {% endif %}
-{% endblock %}
-
-{# Override the site_nav block so we can inject the switcher as a sibling of
-   .md-sidebar__scrollwrap. That puts it OUTSIDE the scrolling area so it
-   stays static while the nav below scrolls. #}
-{% block site_nav %}
+{# Mobile-only "Menu" bar — Next.js style. Renders between the header and
+   the main content (Zensical's `tabs` block slot). The panel reuses the
+   sidebar's switcher + nav, so users get the same navigation on mobile
+   as on desktop, just collapsed behind a tap. #}
+{% block tabs %}
   {% if nav %}
-    {% if page.meta and page.meta.hide %}
-      {% set hidden = "hidden" if "navigation" in page.meta.hide %}
-    {% endif %}
-    <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" {{ hidden }}>
-      {% include "partials/switcher.html" %}
-      <div class="md-sidebar__scrollwrap">
-        <div class="md-sidebar__inner">
+    <div class="afnio-menu" data-menu data-state="closed">
+      <button class="afnio-menu__toggle" type="button"
+              aria-expanded="false"
+              aria-controls="afnio-menu-panel"
+              data-menu-toggle>
+        <span class="afnio-menu__icon" aria-hidden="true">
+          {% include ".icons/lucide/chevron-right.svg" %}
+        </span>
+        <span class="afnio-menu__label">Menu</span>
+      </button>
+      <div id="afnio-menu-panel" class="afnio-menu__panel" data-menu-panel hidden>
+        {% include "partials/switcher.html" %}
+        <div class="afnio-menu__scroll">
           {% include "partials/nav.html" %}
         </div>
       </div>
     </div>
   {% endif %}
-  {% if "toc.integrate" not in features %}
-    {% if page.meta and page.meta.hide %}
-      {% set hidden = "hidden" if "toc" in page.meta.hide %}
-    {% endif %}
-    <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" {{ hidden }}>
-      <div class="md-sidebar__scrollwrap">
-        <div class="md-sidebar__inner">
-          {% include "partials/toc.html" %}
-        </div>
-      </div>
-    </div>
-  {% endif %}
 {% endblock %}
+
+{# Override the site_nav block so we can inject the
+switcher as a sibling of .md-sidebar__scrollwrap. That puts it OUTSIDE the
+scrolling area so it stays static while the nav below scrolls. #} {% block
+site_nav %} {% if nav %} {% if page.meta and page.meta.hide %} {% set hidden =
+"hidden" if "navigation" in page.meta.hide %} {% endif %}
+<div
+  class="md-sidebar md-sidebar--primary"
+  data-md-component="sidebar"
+  data-md-type="navigation"
+  {{
+  hidden
+  }}
+>
+  {% include "partials/switcher.html" %}
+  <div class="md-sidebar__scrollwrap">
+    <div class="md-sidebar__inner">{% include "partials/nav.html" %}</div>
+  </div>
+</div>
+{% endif %} {% if "toc.integrate" not in features %} {% if page.meta and
+page.meta.hide %} {% set hidden = "hidden" if "toc" in page.meta.hide %} {%
+endif %}
+<div
+  class="md-sidebar md-sidebar--secondary"
+  data-md-component="sidebar"
+  data-md-type="toc"
+  {{
+  hidden
+  }}
+>
+  <div class="md-sidebar__scrollwrap">
+    <div class="md-sidebar__inner">{% include "partials/toc.html" %}</div>
+  </div>
+</div>
+{% endif %} {% endblock %}

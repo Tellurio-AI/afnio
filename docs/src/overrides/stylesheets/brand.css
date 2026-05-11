@@ -129,6 +129,820 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   HEADER — Matches afnio.ai landing page (Header.tsx) on both desktop and
+   small screens, with the addition of a docs-specific search trigger.
+
+   Breakpoints follow Tailwind (sm = 640px, lg = 1024px):
+     - Below 640px (max-sm): hide top-bar nav links, show in mobile dropdown
+     - Below 1024px (max-lg): hide desktop right-side cluster, show chevron toggle
+   All sizes use px to bypass Material's 125% root font-size scaling.
+───────────────────────────────────────────────────────────────────────────── */
+
+.afnio-header {
+  background-color: var(--md-default-bg-color);
+  /* Forced border + no box-shadow → always-visible separator, regardless of
+     Material's `.md-header--shadow` toggling during scroll. */
+  border-bottom: 1px solid rgba(102, 102, 102, 0.2) !important;
+  box-shadow: none !important;
+  /* Z-index above the Menu bar (30) so the main-header dropdown paints over
+     the Menu, not behind it. Material's default `.md-header { z-index: 4 }`
+     would otherwise put the entire header stacking context below the Menu. */
+  z-index: 40;
+}
+
+.afnio-header__inner {
+  display: flex;
+  align-items: center;
+  height: 56px;             /* h-14 in landing */
+  max-width: 1400px;        /* max-w-350 */
+  margin: 0 auto;
+  padding: 0 16px;          /* px-4 */
+  gap: 0;
+  /* Override Material's inherited `.md-header { font-size: .5rem }` (10px at
+     20px root). Match landing's effective base so anything inside that uses
+     em units (or inherits) lines up. */
+  font-size: 14px;
+  line-height: 24px;
+}
+
+/* Brand block: Tellurio | / | Afnio + wordmark */
+.afnio-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;                 /* gap-0.5 */
+  margin-right: 24px;       /* mr-6 */
+  flex-shrink: 0;
+}
+
+.afnio-header__brand-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.afnio-header__brand-link--product {
+  gap: 6px;                 /* gap-1.5 between Afnio icon and wordmark */
+}
+
+.afnio-header__brand-icon {
+  width: 28px;
+  height: 28px;
+}
+
+[data-md-color-scheme="slate"] .afnio-header__brand-icon--tellurio,
+[data-md-color-scheme="slate"] .afnio-header__brand-icon--afnio {
+  filter: invert(1);        /* mirrors `dark:invert` on the landing */
+}
+
+.afnio-header__brand-slash {
+  width: 28px;
+  height: 28px;
+  color: var(--md-default-fg-color--light);
+  opacity: 0.4;             /* /40 alpha in landing */
+  flex-shrink: 0;
+}
+
+/* Wordmark color: landing inherits a brighter near-white in dark mode
+   (#fbfbfe — brighter than --color-te-foreground #ebebeb) and a deeper
+   near-black in light mode. Match both explicitly. */
+.afnio-header__wordmark {
+  font-size: 18px;          /* text-lg */
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.025em; /* tracking-tight */
+  color: #09090b;           /* light mode near-black */
+}
+
+[data-md-color-scheme="slate"] .afnio-header__wordmark {
+  color: #fbfbfe;           /* dark mode near-white */
+}
+
+/* Desktop nav links — visible at sm+ */
+.afnio-header__links {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;                 /* gap-2 */
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;          /* text-sm */
+}
+
+.afnio-header__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px;             /* p-2 */
+  border-radius: 6px;
+  color: var(--md-default-fg-color--light);
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.afnio-header__link:hover {
+  color: var(--md-default-fg-color);
+}
+
+/* Right-side actions cluster */
+.afnio-header__actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;                 /* gap-1.5 */
+}
+
+/* Generic icon button (search trigger, GitHub link, chevron summary).
+   Matches landing's `p-2 [&_svg]:size-5` → 36×36 button with 20×20 SVG.
+   Not muted; full default-fg color matches landing. */
+.afnio-header__icon-btn,
+.afnio-header a.afnio-header__icon-btn,
+.afnio-header__icon-btn:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--md-default-fg-color);
+  background-color: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  list-style: none;         /* hide summary marker */
+}
+
+.afnio-header__icon-btn::-webkit-details-marker {
+  display: none;
+}
+
+.afnio-header__icon-btn:hover,
+.afnio-header a.afnio-header__icon-btn:hover {
+  background-color: hsla(0, 0%, 50%, 0.1);
+}
+
+.afnio-header__icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Material + simple-icons SVGs need `fill: currentColor`; Lucide SVGs are
+   stroke-based with inline `fill="none"` and must stay that way (otherwise
+   the chevron's V outline gets filled into a solid wedge). */
+.afnio-header__icon-btn svg:not(.lucide) {
+  fill: currentColor;
+}
+
+/* Chevron toggle: landing's `p-2 size-5.5` = 38×38 with 22px SVG.
+   Never shows a background (no hover/focus/active highlight). */
+.afnio-header__mobile-toggle {
+  width: 38px;
+  height: 38px;
+}
+
+.afnio-header__mobile-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.afnio-header__mobile-toggle,
+.afnio-header__mobile-toggle:hover,
+.afnio-header__mobile-toggle:focus,
+.afnio-header__mobile-toggle:active {
+  background-color: transparent !important;
+  outline: none;
+}
+
+/* GitHub icon button: landing's `p-1.5 size-5` = 32×32 with 20px SVG
+   (smaller than search/chevron, which use p-2). */
+.afnio-header__github,
+.afnio-header a.afnio-header__github {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+
+/* Ensure the search trigger label sizes match the icon-btn buttons */
+.afnio-header .md-header__button.afnio-header__icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  margin: 0;
+}
+
+/* Theme palette pill — landing's style with both sun+moon visible, but a
+   SINGLE clickable button. Click anywhere on the pill toggles theme via
+   theme-toggle.js. Colors mapped to landing's te-* tokens from globals.css. */
+.afnio-header__theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;                /* gap-0.5 */
+  padding: 4px 6px;        /* py-1 px-1.5 */
+  border: 1px solid hsla(0, 0%, 80%, 0.5);   /* light mode te-border */
+  border-radius: 9999px;
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+[data-md-color-scheme="slate"] .afnio-header__theme-toggle {
+  border-color: hsla(0, 0%, 40%, 0.2);       /* dark mode te-border */
+}
+
+.afnio-header__theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;             /* size-6 */
+  height: 24px;
+  border-radius: 9999px;
+  color: hsl(0, 0%, 45%);                    /* light mode te-muted-foreground */
+  transition: background-color 0.15s ease, color 0.15s ease;
+  pointer-events: none;    /* clicks fall through to the button */
+}
+
+[data-md-color-scheme="slate"] .afnio-header__theme-icon {
+  color: hsla(0, 0%, 70%, 0.8);              /* dark mode te-muted-foreground */
+}
+
+.afnio-header__theme-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* Active icon: highlight bg + brighter text. Light mode active is the sun
+   (light scheme), dark mode active is the moon (slate scheme). */
+[data-md-color-scheme="default"] .afnio-header__theme-icon--light {
+  background-color: hsla(0, 0%, 82%, 0.5);   /* light mode te-accent */
+  color: hsl(0, 0%, 9%);                     /* light mode te-accent-foreground */
+}
+
+[data-md-color-scheme="slate"] .afnio-header__theme-icon--dark {
+  background-color: hsla(0, 0%, 41%, 0.3);   /* dark mode te-accent */
+  color: hsl(0, 0%, 90%);                    /* dark mode te-accent-foreground */
+}
+
+/* Hide Zensical's auto-generated palette form (we only need its radio inputs
+   for state — the visible labels above replace its built-in toggle button). */
+.afnio-header__palette-host {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* GitHub icon visible by default; hidden below lg (1024px) via media query
+   below (see "Responsive" block). */
+
+/* Mobile chevron menu button (matches landing's <button>+sibling-<div>
+   structure, replacing the earlier <details>/<summary>). */
+.afnio-header__mobile-toggle {
+  display: none;            /* hidden by default; shown at <lg via media query */
+  border: 0;
+}
+
+.afnio-header__mobile-toggle svg {
+  transition: transform 0.2s ease;
+}
+
+.afnio-header__mobile-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Chevron has no background — landing's version is a plain icon. */
+.afnio-header__mobile-toggle,
+.afnio-header__mobile-toggle:hover,
+.afnio-header__mobile-toggle:focus,
+.afnio-header__mobile-toggle:active {
+  background-color: transparent !important;
+  outline: none;
+}
+
+/* Mobile dropdown panel — full-width below header, no inner padding/flex of
+   its own; that lives on `.afnio-header__dropdown-content`. */
+.afnio-header__dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: var(--md-default-bg-color);
+  border-bottom: 1px solid rgba(102, 102, 102, 0.2);
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 10px 15px -3px hsla(0, 0%, 0%, 0.1),
+              0 4px 6px -4px hsla(0, 0%, 0%, 0.1); /* Tailwind shadow-lg */
+  z-index: 50;
+}
+
+/* Content wrapper — matches landing's
+   `flex flex-col p-4 sm:flex-row sm:items-center sm:justify-end`. */
+.afnio-header__dropdown-content {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+@media screen and (min-width: 40em) {
+  .afnio-header__dropdown-content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+}
+
+/* Nav-links group inside dropdown — matches landing's `flex flex-col sm:hidden` */
+.afnio-header__dropdown-links {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.afnio-header__dropdown-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;                 /* gap-2 */
+  padding: 6px 0;           /* py-1.5 */
+  /* Landing's link has no font-size class — inherits body's default 16px.
+     Set explicitly to defeat Material's `.md-header { font-size: .5rem }`
+     inheritance (which would otherwise leak down to 10px). */
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--md-default-fg-color);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.afnio-header__dropdown-link:hover {
+  color: var(--md-default-fg-color--light);
+}
+
+/* Icon size 16px (landing's `[&_svg]:size-4`) — Lucide icons render
+   stroke-only because they have inline `fill="none"`. */
+.afnio-header__dropdown-link svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Actions group — matches landing's
+   `-ms-1.5 flex flex-row items-center gap-2 max-sm:mt-2`.
+   At <sm: full-width (cross-axis stretch in flex-col parent), separator
+   stretches → GitHub left, Toggle right.
+   At sm+: content-sized (in flex-row justify-end parent), separator collapses
+   → GitHub adjacent to Toggle, both on the right. */
+.afnio-header__dropdown-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;                 /* gap-2 */
+  margin-left: -6px;        /* -ms-1.5 */
+}
+
+.afnio-header__dropdown-spacer {
+  flex: 1;                  /* stretches at <sm (full-width), collapses at sm+ */
+}
+
+/* Responsive: below sm (640px) — hide desktop top-bar nav links */
+@media screen and (max-width: 39.9375em) {
+  .afnio-header__links {
+    display: none;
+  }
+  /* Dropdown actions sit below the nav-links group with an 8px gap. Matches
+     landing's `max-sm:mt-2` — no extra padding or border. */
+  .afnio-header__dropdown-actions {
+    margin-top: 8px;
+  }
+}
+
+/* Responsive: below lg (1024px) — collapse desktop right-cluster to chevron only.
+   Hide the main-bar GitHub link, the main-bar theme toggle, and Material's
+   compact search button. The search icon trigger (label) stays visible. */
+@media screen and (max-width: 63.9375em) {
+  .afnio-header .afnio-header__github,
+  .afnio-header > nav > .afnio-header__actions > a.afnio-header__github {
+    display: none;
+  }
+  /* Re-show GitHub inside the dropdown */
+  .afnio-header__dropdown-actions .afnio-header__github {
+    display: inline-flex;
+  }
+  .afnio-header__theme-toggle--main {
+    display: none;
+  }
+  .afnio-header .md-search__button {
+    display: none;
+  }
+  /* Force the search icon trigger to stay visible — Material's CSS hides
+     `.md-header__button` at narrow widths by default. */
+  .afnio-header label.md-header__button[for="__search"] {
+    display: inline-flex !important;
+  }
+  .afnio-header__mobile-toggle {
+    display: inline-flex;
+  }
+  /* Tighten the right-side cluster to match landing's `flex ms-auto -me-1.5` —
+     icons sit flush with each other and against the right edge. */
+  .afnio-header__actions {
+    gap: 0;
+    margin-right: -6px;
+  }
+}
+
+/* Above lg — hide the dropdown's theme toggle (the main-bar one is visible). */
+@media screen and (min-width: 64em) {
+  .afnio-header__theme-toggle--dropdown {
+    display: none;
+  }
+}
+
+/* Above sm — hide the dropdown links list (Docs/Pricing are in the top bar
+   from 640px upward; they only need to appear in the dropdown below sm).
+   The dropdown-content's `sm:flex-row sm:justify-end` (handled above) then
+   right-aligns the remaining actions group. */
+@media screen and (min-width: 40em) {
+  .afnio-header__dropdown-links {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   MOBILE "MENU" BAR — Next.js style. Replaces Material's sidebar drawer at
+   narrow widths. Bar sits below the main header; tapping toggles a panel
+   below that contains the same switcher + nav as the desktop sidebar.
+───────────────────────────────────────────────────────────────────────────── */
+
+/* Hidden by default — visible only where the primary sidebar isn't shown
+   inline. Material's default sidebar breakpoint is 76.1875em (= 1220px). */
+.afnio-menu {
+  display: none;
+}
+
+/* Menu bar replaces the primary sidebar only at narrow widths (< 60em).
+   At 60em–76.234375em the primary sidebar is brought inline by the
+   override below, and the Menu isn't needed. */
+@media screen and (max-width: 59.9375em) {
+  .afnio-menu {
+    display: block;
+    background-color: var(--md-default-bg-color);
+    border-bottom: 1px solid rgba(102, 102, 102, 0.2);
+    /* Stay docked below the main header on scroll. */
+    position: sticky;
+    top: 56px;             /* main header height */
+    z-index: 30;
+  }
+  /* When open, take over the viewport below the main header — corpus is
+     hidden beneath. Bar stays at top of the overlay, panel scrolls below. */
+  .afnio-menu[data-state="open"] {
+    position: fixed;
+    top: 56px;             /* main header height */
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    border-bottom: 0;
+  }
+  .afnio-menu[data-state="open"] .afnio-menu__panel {
+    flex: 1;
+    min-height: 0;
+    /* No overflow here — the inner `.afnio-menu__scroll` handles scrolling
+       so the switcher (sibling) stays pinned outside the scroll area. */
+  }
+  /* Hide Material's primary sidebar (and its drawer behavior) — replaced
+     by the Menu bar at this breakpoint. */
+  .md-sidebar--primary {
+    display: none;
+  }
+}
+
+/* Sidebar visibility swap.
+   Material's defaults: primary visible ≥ 76.25em (drawer below), secondary
+   visible ≥ 60em (hidden below). User wants the reverse — secondary should
+   disappear FIRST. New behavior:
+     <  60em                : neither visible (Menu replaces primary)
+     60em – 76.234375em     : primary inline, secondary hidden
+     ≥  76.25em             : both visible (Material defaults)
+*/
+
+/* Hide secondary at < 76.25em (was visible at 60em+). */
+@media screen and (max-width: 76.234375em) {
+  .md-sidebar--secondary {
+    display: none !important;
+  }
+}
+
+/* In the 60em–76.234375em range, make primary inline-visible instead of
+   drawer-mode. Overrides Material's drawer styles (`position: fixed`,
+   off-screen `left`/`right`, `backdrop-filter`, etc.).
+
+   Note on height: at ≥ 76.25em Material's JS dynamically sets the sidebar's
+   height; CSS only gives `height: 0`. That JS path doesn't run in this
+   breakpoint range (Material thinks the sidebar is still in drawer mode), so
+   we set an explicit viewport-based height. The inner `.md-sidebar__scrollwrap`
+   is `position: absolute; top:0; bottom:0` and fills this height; without an
+   explicit height the scrollwrap collapses to 0 and the nav is invisible. */
+@media screen and (min-width: 60em) and (max-width: 76.234375em) {
+  .md-sidebar--primary {
+    position: sticky !important;
+    top: 2.4rem !important;
+    left: auto !important;
+    right: auto !important;
+    width: 12.1rem !important;
+    height: calc(100vh - 4.8rem) !important;
+    transform: none !important;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transition: none !important;
+    z-index: auto !important;
+    padding: 1.1rem 0 !important;
+    flex-shrink: 0;
+    display: block !important;
+    align-self: flex-start;
+  }
+  /* Content margin like Material adds at desktop, so the article doesn't
+     butt up against the sidebar. */
+  [dir="ltr"] .md-sidebar--primary:not([hidden]) ~ .md-content > .md-content__inner {
+    margin-left: 1.2rem;
+  }
+  /* Menu is hidden in this range — primary sidebar is back inline. */
+  .afnio-menu {
+    display: none !important;
+  }
+
+  /* Replicate Material's "lifted" nav styling (normally only at ≥ 76.25em) so
+     the inline sidebar at this breakpoint shows the same flat layout as
+     desktop — active tab's section headers + their child pages — instead of
+     the drawer-style collapsed tree.
+
+     The rules below mirror the ones in Material's bundled `main.*.min.css`
+     that live inside `@media (min-width: 76.25em)` (selectors targeting
+     `.md-nav--primary`, `.md-nav__item--section`, `.md-nav--lifted`). */
+  .md-sidebar--primary .md-nav--primary {
+    margin-bottom: 0.1rem;
+    margin-top: 0;
+  }
+  .md-sidebar--primary .md-nav__source,
+  .md-sidebar--primary .md-nav__title,
+  .md-sidebar--primary .md-nav .md-nav__title[for="__drawer"] {
+    display: none !important;
+  }
+  /* Hide the chevron arrow next to section headers (matches the rule
+     Material applies in `@media (min-width: 76.25em)`). */
+  .md-sidebar--primary .md-nav__item--nested.md-nav__item--section > .md-nav__link .md-nav__icon:after {
+    display: none;
+  }
+  [dir="ltr"] .md-sidebar--primary .md-nav__list .md-nav__item--section > .md-nav > .md-nav__list {
+    margin-left: 0;
+  }
+  [dir="rtl"] .md-sidebar--primary .md-nav__list .md-nav__item--section > .md-nav > .md-nav__list {
+    margin-right: 0;
+  }
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link--active,
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link > .md-nav__link--active {
+    font-weight: 700;
+  }
+  .md-sidebar--primary .md-nav__item--section {
+    margin-top: 0.4rem;
+  }
+  .md-sidebar--primary .md-nav__item--section:first-child {
+    margin-top: 0;
+  }
+  .md-sidebar--primary .md-nav__item--section:last-child {
+    margin-bottom: 0;
+  }
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link {
+    font-weight: 700;
+  }
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link:not(.md-nav__container) {
+    pointer-events: none;
+  }
+  .md-sidebar--primary .md-nav__item--section > .md-nav {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+  }
+  .md-sidebar--primary .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item {
+    padding: 0;
+  }
+  .md-sidebar--primary .md-nav--lifted {
+    margin-top: 0;
+  }
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item {
+    display: none;
+  }
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active {
+    display: block;
+  }
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav {
+    margin-top: 0.1rem;
+  }
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav > .md-nav__list:before,
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link {
+    display: none;
+  }
+  .md-sidebar--primary .md-nav--lifted > .md-nav__list > .md-nav__item--active.md-nav__item--section {
+    margin: 0;
+  }
+  .md-sidebar--primary .md-nav--lifted .md-nav[data-md-level="1"] {
+    grid-template-rows: minmax(0.4rem, 1fr);
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.afnio-menu__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  background: transparent;
+  border: 0;
+  color: var(--md-default-fg-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.afnio-menu__toggle:hover {
+  background-color: hsla(0, 0%, 50%, 0.04);
+}
+
+.afnio-menu__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.afnio-menu__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Rotate chevron-right to chevron-down when expanded */
+.afnio-menu__toggle[aria-expanded="true"] .afnio-menu__icon {
+  transform: rotate(90deg);
+}
+
+.afnio-menu__panel {
+  border-top: 1px solid rgba(102, 102, 102, 0.2);
+  /* When visible, becomes a column container with a fixed switcher up top and
+     a scrollable nav region below — same layout as the desktop sidebar.
+     Padding is applied to children so the scroll region can extend
+     edge-to-edge while the switcher gets its own padded zone. */
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* Respect the `hidden` attribute — display:flex above would otherwise
+   override the browser default `[hidden] { display: none }`. */
+.afnio-menu__panel[hidden] {
+  display: none;
+}
+
+/* Switcher sits at the top of the panel, never scrolls. */
+.afnio-menu__panel > .afnio-nav-switcher {
+  flex-shrink: 0;
+  padding: 16px 16px 0;
+  margin-bottom: 0;
+}
+
+/* Scrolling region containing the nav. */
+.afnio-menu__scroll {
+  flex: 1 1 auto;
+  min-height: 0;            /* allow shrink below content size so overflow scrolls */
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* Reused switcher inside the Menu panel: not absolutely positioned (no sidebar
+   to anchor to), but keep `position: relative` so the switcher's dropdown
+   menu (which is `position: absolute; top: 100%`) anchors to the switcher
+   card itself, not to the Menu panel. */
+.afnio-menu__panel .afnio-nav-switcher {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  width: auto;
+  margin-bottom: 12px;
+}
+
+/* In the sidebar context the switcher has 0.6rem padding (the dropdown menu
+   uses left/right: 0.6rem to align with the card AND top: calc(100% - 0.6rem)
+   to overlap into the bottom-padding zone). In the Menu-panel context the
+   switcher container has 16px horizontal padding (set above) — the dropdown
+   must match the card by insetting left/right by the same 16px, otherwise it
+   spans the full panel width. */
+.afnio-menu__panel .afnio-nav-switcher__menu {
+  top: 100%;
+  left: 16px;
+  right: 16px;
+  margin-top: 4px;
+}
+
+/* Hide the nav's drawer label (logo + site name) and source link inside
+   the Menu — those live in the main header now. !important to defeat
+   Material's mobile-drawer CSS that re-shows them. */
+.afnio-menu__panel .md-nav__title,
+.afnio-menu__panel .md-nav__source {
+  display: none !important;
+}
+
+/* Hide the active top-level section's own label/link (Developer Guide / API
+   Reference) inside the Menu — the switcher already shows the active section,
+   so repeating it as a heading is redundant. */
+.afnio-menu__panel .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav__link,
+.afnio-menu__panel .md-nav--primary > .md-nav__list > .md-nav__item > label.md-nav__link,
+.afnio-menu__panel .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav__container {
+  display: none !important;
+}
+
+/* Hide non-active top-level sections entirely. When Developer Guide is
+   selected, API Reference and its children shouldn't render at all (and
+   vice versa). Forces Material's `md-nav--lifted` rule which Material's
+   own CSS might be losing specificity on. */
+.afnio-menu__panel .md-nav--primary > .md-nav__list > .md-nav__item:not(.md-nav__item--active) {
+  display: none !important;
+}
+
+/* Hide active-state markers (the "green dot" next to parent sections
+   containing the active page). The dot is most likely the unhidden toggle
+   checkbox bleeding through, or a pseudo-element indicator. */
+.afnio-menu__panel .md-nav__item::before,
+.afnio-menu__panel .md-nav__item::after,
+.afnio-menu__panel .md-nav__link::before,
+.afnio-menu__panel .md-nav__link::after,
+.afnio-menu__panel .md-nav__item--section::before,
+.afnio-menu__panel .md-nav__item--section::after,
+.afnio-menu__panel .md-nav__link--active::after,
+.afnio-menu__panel .md-nav__link--passed::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Toggle checkboxes themselves — sections in the Menu are always expanded,
+   so the checkbox is functionally unused; if Material's CSS doesn't fully
+   hide it across browsers, the default checkbox styling can render as a
+   small dot. Force hide. */
+.afnio-menu__panel .md-nav__toggle,
+.afnio-menu__panel input.md-toggle {
+  display: none !important;
+}
+
+/* Inside an indexed-section's container, the structure is:
+     <div class="md-nav__link md-nav__container">
+       <a class="md-nav__link md-nav__link--active">Section Name</a>
+       <label class="md-nav__link md-nav__link--active" for="..."><span class="md-nav__icon"/></label>
+     </div>
+   The <a> carries the section's clickable text; the <label> is only a
+   click target for the toggle icon. Even after hiding `.md-nav__icon`,
+   the label keeps `--active` padding + background → renders as a "dot".
+   Since sections in the Menu are always expanded, the label is purely
+   decorative. Hide it. */
+.afnio-menu__panel .md-nav__container > label.md-nav__link {
+  display: none !important;
+}
+
+/* Force all nav sections expanded inside the Menu panel. This replicates
+   Material's `navigation.expand` feature without enabling it globally
+   (the feature triggers a Zensical build-cleanup bug). The same effect:
+   make every nested `.md-nav` visible regardless of its toggle's checked
+   state, by mimicking the `:checked` style. */
+.afnio-menu__panel .md-nav__toggle ~ .md-nav {
+  grid-template-rows: minmax(0.4rem, 1fr);
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+.afnio-menu__panel .md-nav__toggle ~ .md-nav > .md-nav__list {
+  overflow: visible;
+}
+
+/* Toggle-arrows inside the Menu are decorative only (sections always show),
+   so hide them to reduce noise. */
+.afnio-menu__panel .md-nav__icon {
+  display: none;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    SIDEBAR SWITCHER — Next.js-style cards at the top of the sidebar
    Replaces the header tab bar. Defined in partials/nav.html; renders one card
    per top-level nav item (Developer Guide, API Reference).
@@ -151,7 +965,6 @@
   height: 4.5rem;
   padding: 0.6rem;
   background-color: var(--md-default-bg-color);
-  border-bottom: 1px solid hsla(0, 0%, 50%, 0.15);
   box-sizing: border-box;
 }
 
@@ -399,6 +1212,7 @@
 }
 
 .afnio-footer__brand-name {
+  color: #09090b;          /* light mode near-black — matches landing's wordmark */
   font-weight: 600;
   font-size: 18px;         /* text-lg */
   line-height: 1;          /* tight line-box so the glyph centers with the 28px logo */
@@ -406,6 +1220,10 @@
      next/font on the landing page; nudge up 0.5px so the optical baseline aligns
      with the icon's center, matching the landing render. */
   transform: translateY(-0.5px);
+}
+
+[data-md-color-scheme="slate"] .afnio-footer__brand-name {
+  color: #fbfbfe;          /* dark mode near-white — matches landing's wordmark */
 }
 
 .afnio-footer__tagline {
