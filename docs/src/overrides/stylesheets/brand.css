@@ -35,6 +35,10 @@
   --md-default-bg-color:             hsl(0, 0%, 96%);
   --md-default-bg-color--light:      hsla(0, 0%, 96%, 0.7);
   --md-footer-bg-color:              hsl(0, 0%, 96%);
+
+  /* Code blocks: distinct shade so snippets are visible against the page bg
+     (which is itself 96% gray — Material's default code bg would blend in). */
+  --md-code-bg-color:                hsl(0, 0%, 90%);
 }
 
 /* ── Dark mode (slate) ── */
@@ -64,6 +68,10 @@
   --md-default-bg-color:             hsl(0, 0%, 4%);
   --md-default-bg-color--light:      hsla(0, 0%, 4%, 0.7);
   --md-footer-bg-color:              hsl(0, 0%, 4%);
+
+  /* Code blocks: lifted ~6% above the page bg so snippets read as distinct,
+     mirroring the light-mode treatment. */
+  --md-code-bg-color:                hsl(0, 0%, 10%);
 }
 
 /* ── Logo: brand color via currentColor ── */
