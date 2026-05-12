@@ -1333,6 +1333,100 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   404 ERROR PAGE — Mirrors afnio.ai landing not-found.tsx
+
+   Inner-element selectors are scoped under `.md-typeset` so they win against
+   Material's default typography (`.md-typeset h1`, `.md-typeset a`, etc.),
+   which would otherwise override font-size, color, and link background.
+───────────────────────────────────────────────────────────────────────────── */
+
+/* Cascade flex-grow from body down to .afnio-404 so the 404 wrapper fills the
+   space between header and footer. Without this, .afnio-404 sits inside four
+   nested wrappers (md-main → md-main__inner → md-content → md-content__inner)
+   that stay sized-to-content, leaving the 60vh box too short and too high in
+   the viewport. Scoped via :has(.afnio-404) so it only affects the 404 page. */
+body:has(.afnio-404) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+body:has(.afnio-404) .md-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+body:has(.afnio-404) .md-main__inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+body:has(.afnio-404) .md-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+body:has(.afnio-404) .md-content__inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;            /* Material's article padding would offset our centering. */
+}
+
+.md-typeset .afnio-404 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 60vh;         /* Fallback floor: applies in browsers without :has() */
+  gap: 24px;                /* gap-6 */
+  padding: 0 24px;          /* px-6 */
+  text-align: center;
+}
+
+.md-typeset .afnio-404__heading {
+  font-size: 60px;          /* text-6xl */
+  font-weight: 700;
+  color: var(--md-primary-fg-color);
+  margin: 0;
+  line-height: 1;
+}
+
+.md-typeset .afnio-404__message {
+  font-size: 18px;          /* text-lg */
+  line-height: 28px;
+  color: var(--md-default-fg-color--light);
+  /* Landing's `max-w-md` = 28rem at 16px root = 448px. Material's root is
+     125% (20px), so `28rem` here would expand to 560px. Pin to px to match. */
+  max-width: 448px;
+  margin: 0;
+}
+
+.md-typeset .afnio-404__cta,
+.md-typeset a.afnio-404__cta,
+.md-typeset .afnio-404__cta:visited {
+  display: inline-flex;
+  justify-content: center;
+  padding: 12px 20px;       /* py-3 px-5 */
+  border-radius: 9999px;    /* rounded-full */
+  font-weight: 500;
+  letter-spacing: -0.025em; /* tracking-tight */
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.md-typeset a.afnio-404__cta:hover {
+  background-color: var(--md-primary-fg-color--light);
+  color: var(--md-primary-bg-color);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    TELLURIO globals.css → Zensical variable mapping reference
 
    --md-primary-fg-color             ← --color-brand
