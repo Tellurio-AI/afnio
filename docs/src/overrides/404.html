@@ -1,0 +1,23 @@
+{% extends "main.html" %}
+
+{% block htmltitle %}
+<title>Page not found | {{ config.site_name }}</title>
+{% endblock %}
+
+{# Suppress the sidebars (primary + secondary) — there's no "current page" on
+   a 404, so the nav and TOC have nothing to show. Matches the landing 404,
+   which has no sidebar either. #}
+{% block site_nav %}{% endblock %}
+
+{# Suppress the mobile Menu bar for the same reason. #}
+{% block tabs %}{% endblock %}
+
+{% block content %}
+<div class="afnio-404">
+  <h1 class="afnio-404__heading">404</h1>
+  <p class="afnio-404__message">
+    The page you&rsquo;re looking for doesn&rsquo;t exist or has been moved.
+  </p>
+  <a href="/docs/" class="afnio-404__cta">Go to Home</a>
+</div>
+{% endblock %}
