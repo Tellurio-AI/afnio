@@ -83,6 +83,7 @@ class DataLoader(Generic[T_co]):
     def _next_index(self):
         return next(self._sampler_iter)
 
+    # TODO: We should be able to process dicts of `afnio.Variable` instances
     def __next__(self) -> Any:
         """Returns the next batch from the dataset, collated according to the structure
         of the dataset's `__getitem__` output.
