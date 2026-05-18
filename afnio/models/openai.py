@@ -1,13 +1,14 @@
 import copy
 import json
 import os
-from typing import Dict, Iterable, List, Mapping, Optional, Union
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Union
 
 import httpx
-from openai import DEFAULT_MAX_RETRIES, NOT_GIVEN, NotGiven
+from openai import DEFAULT_MAX_RETRIES, NotGiven
 from openai import AsyncOpenAI as AsyncOpenAICli
 from openai import OpenAI as OpenAICli
-from openai._types import SequenceNotStr
+from openai._types import Body, Headers, Omit, Query, SequenceNotStr, not_given, omit
+from openai.auth import WorkloadIdentity
 from openai.types.chat import (
     ChatCompletionAudioParam,
     completion_create_params,
@@ -51,30 +52,6 @@ INITIAL_USAGE = {
 }
 
 
-class Omit:
-    """In certain situations you need to be able to represent a case where a default
-    value has to be explicitly removed and `None` is not an appropriate substitute.
-
-    Examples:
-        >>> # as the default `Content-Type` header is `application/json` that will be sent
-        >>> client.post("/upload/files", files={"file": b"my raw file content"})
-        >>>
-        >>> # you can't explicitly override the header as it has to be dynamically generated
-        >>> # to look something like: 'multipart/form-data; boundary=0d8382fcf5f8c3be01ca2e11002d2983'
-        >>> client.post(..., headers={"Content-Type": "multipart/form-data"})
-        >>>
-        >>> # instead you can remove the default `application/json` header by passing Omit
-        >>> client.post(..., headers={"Content-Type": Omit()})
-    """  # noqa: E501
-
-    def __bool__(self) -> Literal[False]:
-        return False
-
-
-Headers = Mapping[str, Union[str, Omit]]
-Query = Mapping[str, object]
-Body = object
-
 
 class OpenAI(
     TextCompletionModel,
@@ -86,8 +63,8 @@ class OpenAI(
     OpenAI synchronous client to perform multiple language model operations.
     """
 
-    # class-level stubs so Sphinx/autodoc can inspect these attributes safely
-    api_key: Optional[str] = None
+    api_key: str
+    workload_identity: Optional[WorkloadIdentity] = None
     organization: Optional[str] = None
     project: Optional[str] = None
     webhook_secret: Optional[str] = None
@@ -95,12 +72,14 @@ class OpenAI(
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: Optional[Union[str, Callable[[], str]]] = None,
+        workload_identity: Optional[WorkloadIdentity] = None,
         organization: Optional[str] = None,
         project: Optional[str] = None,
+        webhook_secret: Optional[str] = None,
         base_url: Optional[Union[str, httpx.URL]] = None,
         websocket_base_url: Optional[Union[str, httpx.URL]] = None,
-        timeout: Union[float, httpx.Timeout, None, NotGiven] = NOT_GIVEN,
+        timeout: Union[float, httpx.Timeout, None, NotGiven] = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Optional[Mapping[str, str]] = None,
         default_query: Optional[Mapping[str, object]] = None,
@@ -109,9 +88,16 @@ class OpenAI(
         """Initialize the OpenAI client.
 
         Args:
-            api_key: The API key for authentication.
+            api_key: The API key for authentication. Mutually exclusive with
+                `workload_identity`.
+            workload_identity: Workload Identity Federation configuration used to
+                authenticate cloud-deployed services against OpenAI without a
+                long-lived API key. Mutually exclusive with `api_key`.
             organization: The organization ID.
             project: The project ID.
+            webhook_secret: Secret used to verify signatures on inbound OpenAI
+                webhooks (e.g. batch-job or fine-tuning events). Inferred from
+                `OPENAI_WEBHOOK_SECRET` if unset.
             base_url: The base URL for the API.
             websocket_base_url: The base URL for the WebSocket.
             timeout: The timeout for requests.
@@ -121,6 +107,11 @@ class OpenAI(
             http_client: The HTTP client instance.
         """
         usage = copy.deepcopy(INITIAL_USAGE)  # Ensure a fresh copy
+
+        # Skip the OPENAI_API_KEY fallback when `workload_identity` is set,
+        # otherwise the underlying client rejects the pair as mutually exclusive.
+        if workload_identity is None:
+            api_key = api_key or os.getenv("OPENAI_API_KEY")
 
         # Validate and build config
         config = {
@@ -136,16 +127,18 @@ class OpenAI(
         }
         # Remove None and NOT_GIVEN values
         config = {
-            k: v for k, v in config.items() if v is not None and v is not NOT_GIVEN
+            k: v for k, v in config.items() if v is not None and v is not not_given
         }
         # Validate serializability
         for k, v in config.items():
             _validate_config_param(k, v)
 
         self._client = OpenAICli(
-            api_key=api_key or os.getenv("OPENAI_API_KEY"),
+            api_key=api_key,
+            workload_identity=workload_identity,
             organization=organization,
             project=project,
+            webhook_secret=webhook_secret,
             base_url=base_url,
             websocket_base_url=websocket_base_url,
             timeout=timeout,
@@ -174,65 +167,54 @@ class OpenAI(
         *,
         messages: Iterable[ChatCompletionMessageParam],
         model: Union[str, ChatModel],
-        audio: Union[Optional[ChatCompletionAudioParam], NotGiven] = NOT_GIVEN,
-        frequency_penalty: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        function_call: Union[
-            completion_create_params.FunctionCall, NotGiven
-        ] = NOT_GIVEN,
-        functions: Union[
-            Iterable[completion_create_params.Function], NotGiven
-        ] = NOT_GIVEN,
-        logit_bias: Union[Optional[Dict[str, int]], NotGiven] = NOT_GIVEN,
-        logprobs: Union[Optional[bool], NotGiven] = NOT_GIVEN,
-        max_completion_tokens: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        max_tokens: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        metadata: Union[Optional[Metadata], NotGiven] = NOT_GIVEN,
-        modalities: Union[
-            Optional[List[Literal["text", "audio"]]], NotGiven
-        ] = NOT_GIVEN,
-        n: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        parallel_tool_calls: Union[bool, NotGiven] = NOT_GIVEN,
-        prediction: Union[
-            Optional[ChatCompletionPredictionContentParam], NotGiven
-        ] = NOT_GIVEN,
-        presence_penalty: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        prompt_cache_key: Union[str, NotGiven] = NOT_GIVEN,
-        reasoning_effort: Union[ReasoningEffort, NotGiven] = NOT_GIVEN,
-        response_format: Union[
-            completion_create_params.ResponseFormat, NotGiven
-        ] = NOT_GIVEN,
-        safety_identifier: Union[str, NotGiven] = NOT_GIVEN,
-        seed: Union[Optional[int], NotGiven] = NOT_GIVEN,
+        audio: Union[Optional[ChatCompletionAudioParam], Omit] = omit,
+        frequency_penalty: Union[Optional[float], Omit] = omit,
+        function_call: Union[completion_create_params.FunctionCall, Omit] = omit,
+        functions: Union[Iterable[completion_create_params.Function], Omit] = omit,
+        logit_bias: Union[Optional[Dict[str, int]], Omit] = omit,
+        logprobs: Union[Optional[bool], Omit] = omit,
+        max_completion_tokens: Union[Optional[int], Omit] = omit,
+        max_tokens: Union[Optional[int], Omit] = omit,
+        metadata: Union[Optional[Metadata], Omit] = omit,
+        modalities: Union[Optional[List[Literal["text", "audio"]]], Omit] = omit,
+        n: Union[Optional[int], Omit] = omit,
+        parallel_tool_calls: Union[bool, Omit] = omit,
+        prediction: Union[Optional[ChatCompletionPredictionContentParam], Omit] = omit,
+        presence_penalty: Union[Optional[float], Omit] = omit,
+        prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_retention: Union[
+            Optional[Literal["in-memory", "24h"]], Omit
+        ] = omit,
+        reasoning_effort: Union[ReasoningEffort, Omit] = omit,
+        response_format: Union[completion_create_params.ResponseFormat, Omit] = omit,
+        safety_identifier: Union[str, Omit] = omit,
+        seed: Union[Optional[int], Omit] = omit,
         service_tier: Union[
-            Optional[Literal["auto", "default", "flex", "scale", "priority"]], NotGiven
-        ] = NOT_GIVEN,
-        stop: Union[
-            Union[Optional[str], SequenceNotStr[str], None], NotGiven
-        ] = NOT_GIVEN,
-        store: Union[Optional[bool], NotGiven] = NOT_GIVEN,
-        # TODO: `stream` can be useful during inference, but forbid during training or backpropagation
-        stream: Union[Optional[Literal[False]], NotGiven] = NOT_GIVEN,
-        stream_options: Union[
-            Optional[ChatCompletionStreamOptionsParam], NotGiven
-        ] = NOT_GIVEN,
-        temperature: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        tool_choice: Union[ChatCompletionToolChoiceOptionParam, NotGiven] = NOT_GIVEN,
-        tools: Union[Iterable[ChatCompletionToolUnionParam], NotGiven] = NOT_GIVEN,
-        top_logprobs: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        top_p: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        user: Union[str, NotGiven] = NOT_GIVEN,
-        verbosity: Union[
-            Optional[Literal["low", "medium", "high"]], NotGiven
-        ] = NOT_GIVEN,
+            Optional[Literal["auto", "default", "flex", "scale", "priority"]], Omit
+        ] = omit,
+        stop: Union[Union[Optional[str], SequenceNotStr[str], None], Omit] = omit,
+        store: Union[Optional[bool], Omit] = omit,
+        # TODO: `stream` can be useful during inference,
+        #       but forbid during training or backpropagation
+        stream: Union[Optional[Literal[False]], Literal[True], Omit] = omit,
+        stream_options: Union[Optional[ChatCompletionStreamOptionsParam], Omit] = omit,
+        temperature: Union[Optional[float], Omit] = omit,
+        tool_choice: Union[ChatCompletionToolChoiceOptionParam, Omit] = omit,
+        tools: Union[Iterable[ChatCompletionToolUnionParam], Omit] = omit,
+        top_logprobs: Union[Optional[int], Omit] = omit,
+        top_p: Union[Optional[float], Omit] = omit,
+        user: Union[str, Omit] = omit,
+        verbosity: Union[Optional[Literal["low", "medium", "high"]], Omit] = omit,
         web_search_options: Union[
-            completion_create_params.WebSearchOptions, NotGiven
-        ] = NOT_GIVEN,
-        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
-        # The extra values given here take precedence over values defined on the client or passed to this method.
+            completion_create_params.WebSearchOptions, Omit
+        ] = omit,
+        # Use the following arguments if you need to pass additional parameters to the
+        # API that aren't available via kwargs. The extra values given here take
+        # precedence over values defined on the client or passed to this method.
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         extra_body: Optional[Body] = None,
-        timeout: Optional[Union[float, httpx.Timeout, NotGiven]] = NOT_GIVEN,
+        timeout: Optional[Union[float, httpx.Timeout, NotGiven]] = not_given,
     ) -> str:
         """Synchronously creates a model response for the given chat conversation.
         Learn more in the
@@ -348,6 +330,11 @@ class OpenAI(
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
               [Learn more](https://platform.openai.com/docs/guides/prompt-caching).
+        
+          prompt_cache_retention: The retention policy for the prompt cache. Set to `24h` to enable
+              extended prompt caching, which keeps cached prefixes active for longer, up to
+              a maximum of 24 hours.
+              [Learn more](https://platform.openai.com/docs/guides/prompt-caching#prompt-cache-retention).
 
           reasoning_effort: Constrains effort on reasoning for
               [reasoning models](https://platform.openai.com/docs/guides/reasoning). Currently
@@ -495,6 +482,7 @@ class OpenAI(
             prediction=prediction,
             presence_penalty=presence_penalty,
             prompt_cache_key=prompt_cache_key,
+            prompt_cache_retention=prompt_cache_retention,
             reasoning_effort=reasoning_effort,
             response_format=response_format,
             safety_identifier=safety_identifier,
@@ -603,8 +591,8 @@ class AsyncOpenAI(
     OpenAI asynchronous client to perform multiple language model operations.
     """
 
-    # class-level stubs so Sphinx/autodoc can inspect these attributes safely
-    api_key: Optional[str] = None
+    api_key: str
+    workload_identity: Optional[WorkloadIdentity] = None
     organization: Optional[str] = None
     project: Optional[str] = None
     webhook_secret: Optional[str] = None
@@ -612,12 +600,14 @@ class AsyncOpenAI(
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: Optional[Union[str, Callable[[], str]]] = None,
+        workload_identity: Optional[WorkloadIdentity] = None,
         organization: Optional[str] = None,
         project: Optional[str] = None,
+         webhook_secret: Optional[str] = None,
         base_url: Optional[Union[str, httpx.URL]] = None,
         websocket_base_url: Optional[Union[str, httpx.URL]] = None,
-        timeout: Union[float, httpx.Timeout, None, NotGiven] = NOT_GIVEN,
+        timeout: Union[float, httpx.Timeout, None, NotGiven] = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Optional[Mapping[str, str]] = None,
         default_query: Optional[Mapping[str, object]] = None,
@@ -626,9 +616,16 @@ class AsyncOpenAI(
         """Initialize the OpenAI asynchronous client.
 
         Args:
-            api_key: The API key for authentication.
+            api_key: The API key for authentication. Mutually exclusive with
+                `workload_identity`.
+            workload_identity: Workload Identity Federation configuration used to
+                authenticate cloud-deployed services against OpenAI without a
+                long-lived API key. Mutually exclusive with `api_key`.
             organization: The organization ID.
             project: The project ID.
+            webhook_secret: Secret used to verify signatures on inbound OpenAI
+                webhooks (e.g. batch-job or fine-tuning events). Inferred from
+                `OPENAI_WEBHOOK_SECRET` if unset.
             base_url: The base URL for the API.
             websocket_base_url: The base URL for the WebSocket.
             timeout: The timeout for requests.
@@ -638,6 +635,11 @@ class AsyncOpenAI(
             http_client: The HTTP client instance.
         """
         usage = copy.deepcopy(INITIAL_USAGE)  # Ensure a fresh copy
+
+        # Skip the OPENAI_API_KEY fallback when `workload_identity` is set,
+        # otherwise the underlying client rejects the pair as mutually exclusive.
+        if workload_identity is None:
+            api_key = api_key or os.getenv("OPENAI_API_KEY")
 
         # Validate and build config
         config = {
@@ -653,16 +655,18 @@ class AsyncOpenAI(
         }
         # Remove None and NOT_GIVEN values
         config = {
-            k: v for k, v in config.items() if v is not None and v is not NOT_GIVEN
+            k: v for k, v in config.items() if v is not None and v is not not_given
         }
         # Validate serializability
         for k, v in config.items():
             _validate_config_param(k, v)
 
         self._aclient = AsyncOpenAICli(
-            api_key=api_key or os.getenv("OPENAI_API_KEY"),
+            api_key=api_key,
+            workload_identity=workload_identity,
             organization=organization,
             project=project,
+            webhook_secret=webhook_secret,
             base_url=base_url,
             websocket_base_url=websocket_base_url,
             timeout=timeout,
@@ -691,65 +695,54 @@ class AsyncOpenAI(
         *,
         messages: Iterable[ChatCompletionMessageParam],
         model: Union[str, ChatModel],
-        audio: Union[Optional[ChatCompletionAudioParam], NotGiven] = NOT_GIVEN,
-        frequency_penalty: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        function_call: Union[
-            completion_create_params.FunctionCall, NotGiven
-        ] = NOT_GIVEN,
-        functions: Union[
-            Iterable[completion_create_params.Function], NotGiven
-        ] = NOT_GIVEN,
-        logit_bias: Union[Optional[Dict[str, int]], NotGiven] = NOT_GIVEN,
-        logprobs: Union[Optional[bool], NotGiven] = NOT_GIVEN,
-        max_completion_tokens: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        max_tokens: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        metadata: Union[Optional[Metadata], NotGiven] = NOT_GIVEN,
-        modalities: Union[
-            Optional[List[Literal["text", "audio"]]], NotGiven
-        ] = NOT_GIVEN,
-        n: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        parallel_tool_calls: Union[bool, NotGiven] = NOT_GIVEN,
-        prediction: Union[
-            Optional[ChatCompletionPredictionContentParam], NotGiven
-        ] = NOT_GIVEN,
-        presence_penalty: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        prompt_cache_key: Union[str, NotGiven] = NOT_GIVEN,
-        reasoning_effort: Union[ReasoningEffort, NotGiven] = NOT_GIVEN,
-        response_format: Union[
-            completion_create_params.ResponseFormat, NotGiven
-        ] = NOT_GIVEN,
-        safety_identifier: Union[str, NotGiven] = NOT_GIVEN,
-        seed: Union[Optional[int], NotGiven] = NOT_GIVEN,
+        audio: Union[Optional[ChatCompletionAudioParam], Omit] = omit,
+        frequency_penalty: Union[Optional[float], Omit] = omit,
+        function_call: Union[completion_create_params.FunctionCall, Omit] = omit,
+        functions: Union[Iterable[completion_create_params.Function], Omit] = omit,
+        logit_bias: Union[Optional[Dict[str, int]], Omit] = omit,
+        logprobs: Union[Optional[bool], Omit] = omit,
+        max_completion_tokens: Union[Optional[int], Omit] = omit,
+        max_tokens: Union[Optional[int], Omit] = omit,
+        metadata: Union[Optional[Metadata], Omit] = omit,
+        modalities: Union[Optional[List[Literal["text", "audio"]]], Omit] = omit,
+        n: Union[Optional[int], Omit] = omit,
+        parallel_tool_calls: Union[bool, Omit] = omit,
+        prediction: Union[Optional[ChatCompletionPredictionContentParam], Omit] = omit,
+        presence_penalty: Union[Optional[float], Omit] = omit,
+        prompt_cache_key: Union[str, Omit] = omit,
+        prompt_cache_retention: Union[
+            Optional[Literal["in-memory", "24h"]], Omit
+        ] = omit,
+        reasoning_effort: Union[ReasoningEffort, Omit] = omit,
+        response_format: Union[completion_create_params.ResponseFormat, Omit] = omit,
+        safety_identifier: Union[str, Omit] = omit,
+        seed: Union[Optional[int], Omit] = omit,
         service_tier: Union[
-            Optional[Literal["auto", "default", "flex", "scale", "priority"]], NotGiven
-        ] = NOT_GIVEN,
-        stop: Union[
-            Union[Optional[str], SequenceNotStr[str], None], NotGiven
-        ] = NOT_GIVEN,
-        store: Union[Optional[bool], NotGiven] = NOT_GIVEN,
-        # TODO: `stream` can be useful during inference, but forbid during training or backpropagation
-        stream: Union[Optional[Literal[False]], NotGiven] = NOT_GIVEN,
-        stream_options: Union[
-            Optional[ChatCompletionStreamOptionsParam], NotGiven
-        ] = NOT_GIVEN,
-        temperature: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        tool_choice: Union[ChatCompletionToolChoiceOptionParam, NotGiven] = NOT_GIVEN,
-        tools: Union[Iterable[ChatCompletionToolUnionParam], NotGiven] = NOT_GIVEN,
-        top_logprobs: Union[Optional[int], NotGiven] = NOT_GIVEN,
-        top_p: Union[Optional[float], NotGiven] = NOT_GIVEN,
-        user: Union[str, NotGiven] = NOT_GIVEN,
-        verbosity: Union[
-            Optional[Literal["low", "medium", "high"]], NotGiven
-        ] = NOT_GIVEN,
+            Optional[Literal["auto", "default", "flex", "scale", "priority"]], Omit
+        ] = omit,
+        stop: Union[Union[Optional[str], SequenceNotStr[str], None], Omit] = omit,
+        store: Union[Optional[bool], Omit] = omit,
+        # TODO: `stream` can be useful during inference,
+        #       but forbid during training or backpropagation
+        stream: Union[Optional[Literal[False]], Omit] = omit,
+        stream_options: Union[Optional[ChatCompletionStreamOptionsParam], Omit] = omit,
+        temperature: Union[Optional[float], Omit] = omit,
+        tool_choice: Union[ChatCompletionToolChoiceOptionParam, Omit] = omit,
+        tools: Union[Iterable[ChatCompletionToolUnionParam], Omit] = omit,
+        top_logprobs: Union[Optional[int], Omit] = omit,
+        top_p: Union[Optional[float], Omit] = omit,
+        user: Union[str, Omit] = omit,
+        verbosity: Union[Optional[Literal["low", "medium", "high"]], Omit] = omit,
         web_search_options: Union[
-            completion_create_params.WebSearchOptions, NotGiven
-        ] = NOT_GIVEN,
-        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
-        # The extra values given here take precedence over values defined on the client or passed to this method.
+            completion_create_params.WebSearchOptions, Omit
+        ] = omit,
+        # Use the following arguments if you need to pass additional parameters to the
+        # API that aren't available via kwargs. The extra values given here take
+        # precedence over values defined on the client or passed to this method.
         extra_headers: Optional[Headers] = None,
         extra_query: Optional[Query] = None,
         extra_body: Optional[Body] = None,
-        timeout: Optional[Union[float, httpx.Timeout, NotGiven]] = NOT_GIVEN,
+        timeout: Optional[Union[float, httpx.Timeout, NotGiven]] = not_given,
     ) -> str:
         """Asynchronously creates a model response for the given chat conversation.
         Learn more in the
@@ -865,6 +858,11 @@ class AsyncOpenAI(
           prompt_cache_key: Used by OpenAI to cache responses for similar requests to optimize your cache
               hit rates. Replaces the `user` field.
               [Learn more](https://platform.openai.com/docs/guides/prompt-caching).
+
+          prompt_cache_retention: The retention policy for the prompt cache. Set to `24h` to enable
+              extended prompt caching, which keeps cached prefixes active for longer, up to
+              a maximum of 24 hours.
+              [Learn more](https://platform.openai.com/docs/guides/prompt-caching#prompt-cache-retention).
 
           reasoning_effort: Constrains effort on reasoning for
               [reasoning models](https://platform.openai.com/docs/guides/reasoning). Currently
@@ -1012,6 +1010,7 @@ class AsyncOpenAI(
             prediction=prediction,
             presence_penalty=presence_penalty,
             prompt_cache_key=prompt_cache_key,
+            prompt_cache_retention=prompt_cache_retention,
             reasoning_effort=reasoning_effort,
             response_format=response_format,
             safety_identifier=safety_identifier,
