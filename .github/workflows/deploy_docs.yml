@@ -12,9 +12,26 @@ on:
         required: false
         default: "main"
 
+permissions:
+  contents: read
+
+# Queue deploys instead of running them concurrently, so two releases in quick
+# succession can't interleave their S3 syncs and cache invalidations
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy-docs:
+    name: Build and Deploy Docs
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # workflow_run also fires when the publish fails or is cancelled: only
+    # deploy after a successful publish, or when triggered manually
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
 
     permissions:
       id-token: write # needed for OIDC
@@ -25,8 +42,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          # For manual runs, allow deploying a specific ref; for tag pushes, use the tag ref.
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          # For manual runs, deploy the requested ref. For release runs, use the
+          # exact commit the publish workflow ran on (github.ref here would be
+          # the default branch, not the released tag).
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
 
       # Configure AWS credentials using OIDC
       - name: Configure AWS credentials
@@ -48,18 +67,6 @@ jobs:
           pip install -r docs/requirements.txt
           # ensure your package is importable if conf.py imports afnio
           pip install -e .
-
-      # Check if the tag matches the version in pyproject.toml
-      - name: Check version matches tag
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          VERSION=$(python -c "import toml; print(toml.load('pyproject.toml')['project']['version'])")
-          TAG=${GITHUB_REF#refs/tags/v}
-          if [ "$VERSION" != "$TAG" ]; then
-            echo "Tag ($TAG) does not match pyproject.toml version ($VERSION)"
-            exit 1
-          fi
 
       # Build the documentation
       - name: Build docs

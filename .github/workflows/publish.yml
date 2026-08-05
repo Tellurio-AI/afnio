@@ -5,18 +5,38 @@ on:
     tags:
       - "v*.*.*" # Trigger on version tags like v1.0.0
 
+permissions:
+  contents: read
+
 jobs:
+  # Run the full test suite on the exact tagged commit before publishing
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+    secrets: inherit
+
   build-and-publish:
+    name: Build and Publish to PyPI
+    needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment:
+      name: pypi
+      url: https://pypi.org/project/afnio/
+
+    permissions:
+      id-token: write # needed for PyPI Trusted Publishing (OIDC)
+      contents: read
 
     steps:
       # Checkout the repository
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       # Set up Python environment
       - name: Set up Python 3.9
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: 3.9
 
@@ -28,6 +48,7 @@ jobs:
 
       # Check if the tag matches the version in pyproject.toml
       - name: Check version matches tag
+        shell: bash
         run: |
           VERSION=$(python -c "import toml; print(toml.load('pyproject.toml')['project']['version'])")
           TAG=${GITHUB_REF#refs/tags/v}
@@ -35,7 +56,6 @@ jobs:
             echo "Tag ($TAG) does not match pyproject.toml version ($VERSION)"
             exit 1
           fi
-        shell: bash
 
       # Build the Python package
       - name: Build the package
@@ -43,10 +63,10 @@ jobs:
           rm -rf build/ dist/ *.egg-info
           python -m build
 
-      # Publish the package to PyPI
+      # Validate the built distributions before uploading
+      - name: Check the distributions
+        run: twine check --strict dist/*
+
+      # Publish the package to PyPI via Trusted Publishing (no API token needed)
       - name: Publish to PyPI
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          twine upload dist/*
+        uses: pypa/gh-action-pypi-publish@release/v1
