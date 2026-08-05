@@ -26,7 +26,6 @@ jobs:
     name: Build and Deploy Docs
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: docs-prod
 
     # workflow_run also fires when the publish fails or is cancelled: only
     # deploy after a successful publish, or when triggered manually
