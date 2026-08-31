@@ -541,6 +541,10 @@ class OpenAI(
         if isinstance(usage, CompletionUsage):
             usage = usage.model_dump()
 
+        # Coerce fields the provider left unreported (dumped as `None`) to 0,
+        # so accumulating a payload from a non-OpenAI endpoint doesn't raise.
+        usage = _normalize_usage(usage)
+
         # Update core token usage fields
         self._usage["completion_tokens"] += usage.get("completion_tokens", 0)
         self._usage["prompt_tokens"] += usage.get("prompt_tokens", 0)
@@ -1070,6 +1074,10 @@ class AsyncOpenAI(
         if isinstance(usage, CompletionUsage):
             usage = usage.model_dump()
 
+        # Coerce fields the provider left unreported (dumped as `None`) to 0,
+        # so accumulating a payload from a non-OpenAI endpoint doesn't raise.
+        usage = _normalize_usage(usage)
+
         # Update core token usage fields
         self._usage["completion_tokens"] += usage.get("completion_tokens", 0)
         self._usage["prompt_tokens"] += usage.get("prompt_tokens", 0)
@@ -1157,7 +1165,53 @@ def _get_pricing_for_model(provider: str, model_name: str) -> dict:
     return pricing_map.get(pricing_key, {})
 
 
+# Token fields accumulated by `update_usage`, grouped by where they sit in the
+# usage payload. Anything a provider sends outside this set is left untouched.
+_USAGE_TOKEN_FIELDS = ("completion_tokens", "prompt_tokens", "total_tokens")
+_USAGE_DETAIL_FIELDS = {
+    "prompt_tokens_details": ("cached_tokens", "audio_tokens"),
+    "completion_tokens_details": (
+        "reasoning_tokens",
+        "audio_tokens",
+        "accepted_prediction_tokens",
+        "rejected_prediction_tokens",
+    ),
+}
+
+
+def _normalize_usage(usage: dict) -> dict:
+    """Returns a copy of `usage` with every accumulated token field as an int.
+
+    Providers behind an OpenAI-compatible endpoint report only the fields they
+    actually track — OpenRouter, for instance, sends `cached_tokens` and
+    `reasoning_tokens` and omits the audio and prediction counters. Pydantic
+    then materializes those absent fields as an explicit `None` in
+    `CompletionUsage.model_dump()`, and a `dict.get(key, 0)` default never
+    fires for a key that is present with value `None`, so the counters would be
+    incremented by `None`. A whole `*_tokens_details` object may be absent too,
+    in which case it dumps as `None` rather than a mapping.
+
+    Args:
+        usage: A usage payload as reported by the provider.
+
+    Returns:
+        A shallow copy of `usage` in which the accumulated token fields are \
+        integers and the detail objects are mappings. Any other key (such as \
+        `cost`) is passed through unchanged.
+    """
+    normalized = dict(usage)
+    for field in _USAGE_TOKEN_FIELDS:
+        normalized[field] = normalized.get(field) or 0
+    for group, fields in _USAGE_DETAIL_FIELDS.items():
+        details = dict(normalized.get(group) or {})
+        for field in fields:
+            details[field] = details.get(field) or 0
+        normalized[group] = details
+    return normalized
+
+
 def _calculate_cost(usage: dict, pricing: dict) -> float:
+    usage = _normalize_usage(usage)
     input_tokens = usage.get("prompt_tokens", 0)
     cached_tokens = usage.get("prompt_tokens_details", {}).get("cached_tokens", 0)
     uncached_tokens = input_tokens - cached_tokens

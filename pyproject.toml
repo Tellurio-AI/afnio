@@ -1,6 +1,6 @@
 [project]
 name = "afnio"
-version = "0.3.5"
+version = "0.3.6"
 description = "Afnio Python library and Tellurio Studio CLI tool"
 authors = [{ name = "Tellurio", email = "contact@tellurio.ai" }]
 license = { file = "LICENSE.md" }
