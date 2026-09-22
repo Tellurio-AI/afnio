@@ -108,7 +108,7 @@ class Optimizer:
                 )
             self.optimizer_id = optimizer_id
             self.defaults = _deserialize_output(defaults)
-            self.state = _deserialize_output(state)
+            self.state = _deserialize_state(state)
             self.param_groups = _deserialize_output(param_groups)
             register_optimizer(self)
         except Exception as e:

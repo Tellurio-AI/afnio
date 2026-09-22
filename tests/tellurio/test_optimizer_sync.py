@@ -77,7 +77,7 @@ def tgd_optimizer(parameter, monkeypatch):
         "momentum": 3,
         "completion_args": {"model": "gpt-4o"},
     }
-    assert optimizer.state == []
+    assert optimizer.state == {}
     assert optimizer.defaults == defaults
     defaults["params"] = [parameter]
     assert optimizer.param_groups == [defaults]
