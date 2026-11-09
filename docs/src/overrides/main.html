@@ -87,3 +87,15 @@ endif %}
   </div>
 </div>
 {% endif %} {% endblock %}
+
+{# Announcement banner — mirrors the landing pages' AnnouncementBanner
+   (same copy family, same brand colors; styled in brand.css).
+   TODO: when the waitlist URL exists, append inside the block:
+   <a class="afnio-banner__cta" href="...">Join the waitlist&nbsp;&rarr;</a> #}
+{% block announce %}
+  <span class="afnio-banner__text">
+    You're viewing Afnio 0.3.7, which supports LLM workflows only. 0.4 ships
+    in January with full agentic loops, a new SDK and a significantly
+    different API.
+  </span>
+{% endblock %}

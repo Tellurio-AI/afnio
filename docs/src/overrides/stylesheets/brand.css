@@ -1443,3 +1443,28 @@ body:has(.afnio-404) .md-content__inner {
    --md-default-bg-color             ← --color-te-background
    --md-footer-bg-color              ← --color-te-background
 ───────────────────────────────────────────────────────────────────────────── */
+
+/* ── Announcement banner (announce block in main.html) ──
+   Mirrors the landing pages' AnnouncementBanner: brand background,
+   white text in light mode / near-black in dark (the landing's
+   --color-brand-foreground values), centered, 14px. */
+.md-banner {
+  background-color: var(--md-primary-fg-color);
+  color: hsl(0, 0%, 100%);
+}
+[data-md-color-scheme="slate"] .md-banner {
+  color: hsl(80, 75%, 3%);
+}
+.md-banner__inner {
+  text-align: center;
+  font-size: 0.7rem; /* 14px at the 20px typographic root — landing's text-sm */
+}
+.md-banner .afnio-banner__cta {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.md-banner .afnio-banner__cta:hover {
+  opacity: 0.8;
+}
