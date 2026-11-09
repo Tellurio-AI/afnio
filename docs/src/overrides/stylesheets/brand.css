@@ -1456,15 +1456,51 @@ body:has(.afnio-404) .md-content__inner {
   color: hsl(80, 75%, 3%);
 }
 .md-banner__inner {
+  /* Reproduce the landing banner's box exactly: `mx-auto max-w-350 px-4 py-2`.
+     The theme's own `.md-grid` caps this at 61rem (1220px) and adds .6rem
+     vertical margins, which left the bar narrower than this site's header and
+     footer (both 1400px) and taller than the landing's. */
+  max-width: 1400px; /* max-w-350 */
+  margin: 0 auto;
+  padding: 8px 16px; /* py-2 px-4 */
   text-align: center;
-  font-size: 0.7rem; /* 14px at the 20px typographic root — landing's text-sm */
+  font-size: 13px; /* landing's text-[13px] */
+  line-height: 1.375; /* landing's leading-snug */
+  text-wrap: balance;
+}
+@media screen and (min-width: 40em) {
+  .md-banner__inner {
+    font-size: 14px; /* landing's sm:text-sm */
+  }
+}
+
+/* The whole line is the waitlist link; only the second clause underlines on
+   hover, and the arrow nudges — same as the landing pages' banner. */
+.md-banner .afnio-banner,
+.md-banner .afnio-banner:hover,
+.md-banner .afnio-banner:focus {
+  /* `block` so the clickable area spans the full bar, as it does on the
+     landing pages where the padding sits on the <a> itself. The :hover/:focus
+     selectors are needed to outrank the theme's `.md-typeset a:hover { color:
+     var(--md-accent-fg-color) }`, which would otherwise recolor the banner. */
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.md-banner .afnio-banner__sep {
+  opacity: 0.5;
 }
 .md-banner .afnio-banner__cta {
-  color: inherit;
   font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.25em;
 }
-.md-banner .afnio-banner__cta:hover {
-  opacity: 0.8;
+.md-banner .afnio-banner:hover .afnio-banner__cta {
+  text-decoration: underline;
+}
+.md-banner .afnio-banner__arrow {
+  display: inline-block;
+  transition: transform 150ms ease;
+}
+.md-banner .afnio-banner:hover .afnio-banner__arrow {
+  transform: translateX(2px);
 }

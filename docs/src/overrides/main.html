@@ -89,13 +89,13 @@ endif %}
 {% endif %} {% endblock %}
 
 {# Announcement banner — mirrors the landing pages' AnnouncementBanner
-   (same copy family, same brand colors; styled in brand.css).
-   TODO: when the waitlist URL exists, append inside the block:
-   <a class="afnio-banner__cta" href="...">Join the waitlist&nbsp;&rarr;</a> #}
+   (afnio.ai and tellurio.ai, src/sections/AnnouncementBanner.tsx): same copy,
+   same brand colors, same hover behaviour. Styled in brand.css. #}
 {% block announce %}
-  <span class="afnio-banner__text">
-    You're viewing Afnio 0.3.7, which supports LLM workflows only. 0.4 ships
-    in January with full agentic loops, a new SDK and a significantly
-    different API.
-  </span>
+  <a class="afnio-banner" href="https://afnio.ai/waitlist">
+    You&rsquo;re viewing Afnio 0.3.7
+    <span class="afnio-banner__sep" aria-hidden="true">&middot;</span>
+    <span class="afnio-banner__cta">0.4 with full agentic loops ships in January</span>
+    <span class="afnio-banner__arrow" aria-hidden="true">&rarr;</span>
+  </a>
 {% endblock %}
