@@ -1445,9 +1445,10 @@ body:has(.afnio-404) .md-content__inner {
 ───────────────────────────────────────────────────────────────────────────── */
 
 /* ── Announcement banner (announce block in main.html) ──
-   Mirrors the landing pages' AnnouncementBanner: brand background,
-   white text in light mode / near-black in dark (the landing's
-   --color-brand-foreground values), centered, 14px. */
+   Mirrors the look of the landing pages' AnnouncementBanner: brand
+   background, white text in light mode / near-black in dark (the landing's
+   --color-brand-foreground values), centered, 14px. The copy differs — see
+   the announce block in main.html. */
 .md-banner {
   background-color: var(--md-primary-fg-color);
   color: hsl(0, 0%, 100%);
@@ -1489,6 +1490,9 @@ body:has(.afnio-404) .md-content__inner {
 }
 .md-banner .afnio-banner__sep {
   opacity: 0.5;
+}
+.md-banner .afnio-banner__action {
+  white-space: nowrap;
 }
 .md-banner .afnio-banner__cta {
   font-weight: 500;

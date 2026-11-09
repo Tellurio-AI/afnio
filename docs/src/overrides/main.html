@@ -88,14 +88,20 @@ endif %}
 </div>
 {% endif %} {% endblock %}
 
-{# Announcement banner — mirrors the landing pages' AnnouncementBanner
-   (afnio.ai and tellurio.ai, src/sections/AnnouncementBanner.tsx): same copy,
-   same brand colors, same hover behaviour. Styled in brand.css. #}
+{# Announcement banner — shares the look of the landing pages'
+   AnnouncementBanner (afnio.ai and tellurio.ai,
+   src/sections/AnnouncementBanner.tsx): same brand colors, same box, same
+   hover behaviour; styled in brand.css. The copy deliberately differs — the
+   landing pages tease 0.4, while a docs reader needs to know up front which
+   version these pages document. #}
 {% block announce %}
   <a class="afnio-banner" href="https://afnio.ai/waitlist">
-    You&rsquo;re viewing Afnio 0.3.7
+    You&rsquo;re viewing the Afnio 0.3.7 docs
     <span class="afnio-banner__sep" aria-hidden="true">&middot;</span>
-    <span class="afnio-banner__cta">0.4 with full agentic loops ships in January</span>
-    <span class="afnio-banner__arrow" aria-hidden="true">&rarr;</span>
+    0.4 with full agentic loops ships in January.
+    <span class="afnio-banner__action">
+      <span class="afnio-banner__cta">Join the waitlist</span>
+      <span class="afnio-banner__arrow" aria-hidden="true">&rarr;</span>
+    </span>
   </a>
 {% endblock %}
