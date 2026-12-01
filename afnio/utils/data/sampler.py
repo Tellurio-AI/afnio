@@ -190,6 +190,11 @@ class WeightedRandomSampler(Sampler[int]):
                 f"num_samples ({num_samples}) cannot be greater than "
                 f"the population size ({len(weights)}) when replacement is False."
             )
+        if not replacement and num_samples > sum(w > 0 for w in weights):
+            raise ValueError(
+                f"num_samples ({num_samples}) cannot be greater than the number "
+                "of positive weights when replacement is False."
+            )
 
         self.weights = weights
         self.num_samples = num_samples
@@ -209,8 +214,14 @@ class WeightedRandomSampler(Sampler[int]):
                 k=self.num_samples,
             )
         else:
-            # Sample without replacement
-            yield from random.sample(range(len(self.weights)), k=self.num_samples)
+            # Sample without replacement: draw one index at a time in proportion
+            # to its weight, then remove it from the pool
+            indices = list(range(len(self.weights)))
+            remaining = list(probabilities)
+            for _ in range(self.num_samples):
+                (pos,) = random.choices(range(len(indices)), weights=remaining)
+                remaining.pop(pos)
+                yield indices.pop(pos)
 
     def __len__(self) -> int:
         return self.num_samples
