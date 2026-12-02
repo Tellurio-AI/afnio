@@ -154,7 +154,9 @@ class DataLoader(Generic[T_co]):
         return batch
 
     def __len__(self) -> int:
-        length = len(self.dataset)
+        # The sampler decides how many samples an epoch yields, which can differ
+        # from the dataset size (e.g. a sampler with `num_samples` or a subset)
+        length = len(self.index_sampler)
         if self.batch_size is not None:
             from math import ceil
 
