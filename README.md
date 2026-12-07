@@ -206,3 +206,5 @@ You don’t need to open-source your code; the license only applies if you modif
 We keep Afnio open so everyone can build freely while helping the project grow.
 
 💌 Questions or ideas? We’d love to hear from you at contact@tellurio.ai.
+
+<!-- touch -->
