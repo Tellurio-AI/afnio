@@ -22,9 +22,9 @@
 > [!IMPORTANT]
 > **You're viewing Afnio 0.3.7. Version 0.4, with full agentic loops, ships in January.**
 >
-> 0.3.7 supports LLM workflows only. 0.4 adds full agentic loops, selector strategies and much stronger results, which we're publishing soon.
+> 0.3.7 supports LLM workflows only. 0.4 adds full agentic loops and selector strategies, and trains the harness around any agent — in preliminary results it lifted GPT-6 Astra from 56.0% to 67.0% on AutomationBench, and matched the gain of RL on the weights with no GPUs. **[Read the research →](https://afnio.ai/blog/train-the-context-not-the-weights?utm_source=github&utm_medium=readme&utm_campaign=afnio-sdk&utm_content=research-link)**
 >
-> New Tellurio Studio accounts open with the 0.4 launch in January. **[Join the waitlist →](https://afnio.ai/waitlist)**
+> New Tellurio Studio accounts open with the 0.4 launch in January. **[Join the waitlist →](https://afnio.ai/waitlist?utm_source=github&utm_medium=readme&utm_campaign=afnio-sdk&utm_content=waitlist-button)**
 
 Afnio is a framework for automatic prompt and hyperparameter optimization, particularly designed for complex AI systems where Language Models (LMs) are employed multiple times in workflows, such as in LM pipelines and agent-driven architectures. Effortlessly build and optimize AI systems for classification, information retrieval, question-answering, etc.
 
