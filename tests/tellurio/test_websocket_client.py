@@ -164,7 +164,7 @@ class TestTellurioWebSocketClient:
             model,
             messages,
             inputs={},
-            model="gpt-5",
+            model="gpt-6.2-sol",
             seed=42,
             reasoning_effort="low",
         )
