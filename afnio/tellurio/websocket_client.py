@@ -124,14 +124,24 @@ class TellurioWebSocketClient:
                     self.ws_url, additional_headers=headers
                 )
 
+                # Read the session ID handshake before starting the listener.
+                # Both this call and `_listener()` read from the same
+                # connection, and `websockets` rejects concurrent readers with
+                # "cannot call recv while another coroutine is already running
+                # recv". Reading here keeps exactly one reader at all times.
+                response = await self.connection.recv()
+                response_data = json.loads(response)
+                session_id = response_data.get("result", {}).get("session_id")
+
+                # Discard any listener left over from a previous connection, so
+                # reconnects cannot leave two readers on the same socket.
+                if self.listener_task is not None and not self.listener_task.done():
+                    self.listener_task.cancel()
+
                 # Start the listener task
                 self.listener_task = asyncio.create_task(self._listener())
                 logger.debug("WebSocket connection established.")
 
-                # Example: Retrieve session ID from the server
-                response = await self.connection.recv()
-                response_data = json.loads(response)
-                session_id = response_data.get("result", {}).get("session_id")
                 return {"session_id": session_id}
             except Exception as e:
                 logger.error(f"Failed to connect to WebSocket: {e}")
