@@ -602,8 +602,6 @@ class Variable:
             if self.grad != []:
                 new_variable.grad = deepcopy(self.grad, memo)
 
-            new_variable.__dict__ = deepcopy(self.__dict__, memo)
-
             memo[id(self)] = new_variable
 
             return new_variable
