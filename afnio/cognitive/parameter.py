@@ -46,13 +46,5 @@ class Parameter(Variable):
         """
         super().__init__(data=data, role=role, requires_grad=requires_grad)
 
-    def __deepcopy__(self, memo):
-        if id(self) in memo:
-            return memo[id(self)]
-        else:
-            result = type(self)(self.data, self.role, self.requires_grad)
-            memo[id(self)] = result
-            return result
-
     def __repr__(self):
         return "Parameter containing:\n  " + super().__repr__()
