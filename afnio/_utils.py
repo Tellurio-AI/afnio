@@ -305,7 +305,7 @@ def _deserialize_output(obj: Any) -> Any:
             variable_id = obj["variable_id"]
             try:
                 variable = get_variable(variable_id)
-                if not variable and not isinstance(variable, Variable):
+                if variable is None or not isinstance(variable, Variable):
                     raise ValueError(
                         f"Variable with variable_id {variable_id!r} not found"
                     )
@@ -316,7 +316,7 @@ def _deserialize_output(obj: Any) -> Any:
             variable_id = obj["variable_id"]
             try:
                 parameter = get_variable(variable_id)
-                if not parameter and not isinstance(parameter, Parameter):
+                if parameter is None or not isinstance(parameter, Parameter):
                     raise ValueError(
                         f"Parameter with variable_id {variable_id!r} not found"
                     )
@@ -327,7 +327,7 @@ def _deserialize_output(obj: Any) -> Any:
             model_id = obj["model_id"]
             try:
                 model = get_model(model_id)
-                if not model and not isinstance(model, BaseModel):
+                if model is None or not isinstance(model, BaseModel):
                     raise ValueError(f"Model with model_id {model_id!r} not found")
             except KeyError:
                 raise ValueError(f"Unknown model_id: {model_id!r}")

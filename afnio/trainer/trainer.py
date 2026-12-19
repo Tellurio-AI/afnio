@@ -271,7 +271,7 @@ class Trainer:
                 else:
                     step_out = func(batch, batch_idx)
                 batch_metrics = self._parse_step_metrics(step_out, "training_step")
-                if automatic:
+                if automatic and batch_metrics:
                     _, explanation = batch_metrics["loss"]
                     explanation.backward()
                     optimizer.step()
@@ -289,6 +289,10 @@ class Trainer:
         """
         Parse step output and return a dict of metrics.
         """
+        # None means "skip this batch" (see Module step docstrings)
+        if step_out is None:
+            return {}
+
         metrics = {}
 
         # Handle dict with 'loss' key
@@ -300,9 +304,9 @@ class Trainer:
         else:
             raise ValueError(
                 f"{step_name}() must return either a tuple of Variables "
-                f"(score, explanation) or a dict with 'loss' key and "
-                f"containing a tuple of two Variables (score, explanation), "
-                f"but got {type(step_out)}"
+                f"(score, explanation), a dict with 'loss' key containing a "
+                f"tuple of two Variables (score, explanation), or None to "
+                f"skip this batch, but got {type(step_out)}"
             )
 
         # Ensure 'loss' is a tuple of two Variables

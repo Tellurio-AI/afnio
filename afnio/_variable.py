@@ -585,7 +585,7 @@ class Variable:
             return memo[id(self)]
 
         with afnio.no_grad():
-            new_variable = Variable(
+            new_variable = type(self)(
                 data=deepcopy(self.data, memo),
                 role=self.role,
                 requires_grad=self.requires_grad,
